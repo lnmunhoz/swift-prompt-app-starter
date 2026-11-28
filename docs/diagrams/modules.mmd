@@ -1,0 +1,9 @@
+flowchart TD
+    App["PromptApp target: AppConfig, Card, CardView, icon"] --> Chat["ChatFeature: chat screen, message rows, conversation list"]
+    App --> Gen
+    Chat --> UI["DesignSystem: composer, typing dots"]
+    Chat --> Mic["Mic: speech recognition, audio session"]
+    Chat --> Store["Persistence: Conversation, Message (SwiftData)"]
+    Chat --> Gen["Generation: Generator, models, CardContent"]
+    Store --> Gen
+    Gen --> ALM["AnyLanguageModel: on-device, Claude, OpenRouter"]

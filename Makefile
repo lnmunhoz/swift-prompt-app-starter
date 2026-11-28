@@ -7,6 +7,7 @@
 # make rename NAME="Recipes"   make it your app
 # make skills    update the agent skills in .agents/skills
 # make icon      re-render the app icon from art/icon/make.mjs
+# make diagrams  re-render the README diagrams from docs/diagrams/*.mmd
 
 -include Local.mk
 DEVELOPER_DIR ?= $(shell xcode-select -p)
@@ -24,7 +25,7 @@ DEVICE_APP := $(DD)/Build/Products/Debug-iphoneos/PromptApp.app
 XCFLAGS := -skipMacroValidation
 SIM_ID = $(shell scripts/sim-id.sh "$(SIM)")
 
-.PHONY: setup generate build run device test lint format rename skills icon clean
+.PHONY: setup generate build run device test lint format rename skills icon diagrams clean
 
 setup:
 	@scripts/setup.sh
@@ -70,3 +71,6 @@ icon:
 
 clean:
 	rm -rf build $(PROJECT)
+
+diagrams:
+	@scripts/diagrams.sh

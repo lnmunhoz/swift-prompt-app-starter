@@ -1,0 +1,14 @@
+flowchart TD
+    A["You type or speak a prompt"] --> B["ChatView saves your message and an empty reply"]
+    B --> C["Generators.current() picks a model"]
+    C -->|"OpenRouter picked in Settings"| F
+    C -->|"Apple Intelligence on"| D["On-device"]
+    C -->|"else, Claude key or proxy set"| E["Claude"]
+    C -->|"else, OpenRouter key set"| F["OpenRouter"]
+    C -->|"else, DEBUG build"| G["EchoGenerator"]
+    D --> H["ModelGenerator: one AnyLanguageModel session with the card tool"]
+    E --> H
+    F --> H
+    H --> I["Streams ReplyEvent.text, and .card when the model calls the card tool"]
+    G --> I
+    I --> J["The reply fills in as it streams, and is saved with SwiftData"]

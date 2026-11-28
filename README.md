@@ -93,6 +93,7 @@ Change the icon in `art/icon/make.mjs`, then run `make icon`.
 | `make rename NAME="…"` | Sets the app's name and the end of its bundle ID. |
 | `make skills` | Updates the agent skills in `.agents/skills`. |
 | `make icon` | Renders the app icon from `art/icon/make.mjs`. |
+| `make diagrams` | Renders the README's diagrams from `docs/diagrams/*.mmd`. |
 
 The Xcode project is generated from `project.yml` by XcodeGen and is git-ignored. Every `make`
 command regenerates it, so edit `project.yml`, not the project.
@@ -102,17 +103,10 @@ The first time you build in Xcode itself, it asks you to trust the `AnyLanguageM
 
 ## How it's built
 
-```mermaid
-flowchart TD
-    App["PromptApp target: AppConfig, Card, CardView, icon"] --> Chat["ChatFeature: chat screen, message rows, conversation list"]
-    App --> Gen
-    Chat --> UI["DesignSystem: composer, typing dots"]
-    Chat --> Mic["Mic: speech recognition, audio session"]
-    Chat --> Store["Persistence: Conversation, Message (SwiftData)"]
-    Chat --> Gen["Generation: Generator, models, CardContent"]
-    Store --> Gen
-    Gen --> ALM["AnyLanguageModel: on-device, Claude, OpenRouter"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/modules-dark.png">
+  <img src="docs/diagrams/modules-light.png" width="560" alt="The PromptApp target depends on ChatFeature and Generation. ChatFeature depends on DesignSystem, Mic, Persistence and Generation. Persistence depends on Generation, and Generation on AnyLanguageModel.">
+</picture>
 
 Each box under the app is a target in `Packages/PromptKit/Package.swift`. A target can only import
 the targets it lists, so the compiler keeps these lines. Each one has its own tests in
@@ -131,22 +125,10 @@ The rules the code follows:
 
 ## How a reply works
 
-```mermaid
-flowchart TD
-    A["You type or speak a prompt"] --> B["ChatView saves your message and an empty reply"]
-    B --> C["Generators.current() picks a model"]
-    C -->|"OpenRouter picked in Settings"| F
-    C -->|"Apple Intelligence on"| D["On-device"]
-    C -->|"else, Claude key or proxy set"| E["Claude"]
-    C -->|"else, OpenRouter key set"| F["OpenRouter"]
-    C -->|"else, DEBUG build"| G["EchoGenerator"]
-    D --> H["ModelGenerator: one AnyLanguageModel session with the card tool"]
-    E --> H
-    F --> H
-    H --> I["Streams ReplyEvent.text, and .card when the model calls the card tool"]
-    G --> I
-    I --> J["The reply fills in as it streams, and is saved with SwiftData"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/reply-flow-dark.png">
+  <img src="docs/diagrams/reply-flow-light.png" width="560" alt="You type or speak a prompt. ChatView saves it and an empty reply, then Generators.current() picks OpenRouter, the on-device model, Claude or the echo model. Each real model runs in a ModelGenerator session with the card tool. The reply streams text and cards, fills in and is saved with SwiftData.">
+</picture>
 
 Every model is a `ModelGenerator` around an AnyLanguageModel `LanguageModel`. The earlier messages
 go in as the session's transcript. To add another provider that AnyLanguageModel supports (Gemini,
