@@ -16,7 +16,15 @@ sample wording with your app's own.
 - My message appears in a bubble on the right, and the box clears.
 - The reply appears on the left. Three breathing dots show until the first words arrive, then the
   text fills in as the model writes it.
-- While a reply is streaming, send is disabled.
+- Sending scrolls the thread to the bottom, so my message and the reply's dots are always in view
+  above the composer, even in a long thread and with the keyboard up.
+- While the reply streams, the thread follows the newest words as long as I'm at the bottom. If I
+  scroll up to read, it stays where I am.
+- Away from the bottom, a round arrow button shows above the composer. Tapping it scrolls to the
+  newest message, and the button goes away.
+- While a reply is streaming, send turns into a stop button. Stop ends the reply: the words so far
+  stay, and a reply stopped before any words disappears. Send comes back.
+- I can select and copy the text of any message, mine or a reply.
 - The first message starts a conversation titled with that message, cut to 40 characters.
 
 **As you, I ask for a card and get one.**
@@ -28,6 +36,8 @@ sample wording with your app's own.
 - When no model can answer, the reply says why, with a warning icon. Examples: "Turn on Apple
   Intelligence in Settings to get answers." or "Claude didn't accept the API key. Check
   Config/Secrets.xcconfig."
+- The last reply, when it failed, has a "Try again" button. It removes the failed reply and asks
+  the model again with the same conversation.
 - Failed replies aren't sent to the model as part of the conversation's history.
 
 **As you, I start over.**

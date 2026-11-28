@@ -22,6 +22,8 @@ public struct ChatView<CardBody: View>: View {
     @State private var isReplying = false
     @State private var showsList = false
     @State private var showsSettings = false
+    /// The reply streaming in now, so stop can cancel it.
+    @State private var replyTask: Task<Void, Never>?
     @State private var speech = SpeechInput()
     /// What the box held when the mic started; the words spoken go after it.
     @State private var beforeSpeech = ""
@@ -51,7 +53,8 @@ public struct ChatView<CardBody: View>: View {
                         }
                         Composer(
                             text: $prompt, placeholder: config.placeholder, isListening: speech.isListening,
-                            isCreating: isReplying, onSend: send, onMic: mic, onNew: newConversation)
+                            isCreating: isReplying, onSend: send, onMic: mic, onNew: newConversation,
+                            onStop: { replyTask?.cancel() })
                     }
                 }
                 .sheet(isPresented: $showsList) {
@@ -71,7 +74,8 @@ public struct ChatView<CardBody: View>: View {
 
     @ViewBuilder private var content: some View {
         if let conversation, !conversation.messages.isEmpty {
-            ThreadView(conversation: conversation, card: card)
+            ThreadView(conversation: conversation, card: card, onRetry: retry)
+                .id(conversation.id)
         } else {
             EmptyStateView(config: config) { prompt = $0 }
         }
@@ -99,17 +103,39 @@ public struct ChatView<CardBody: View>: View {
         let thread = conversation ?? newSavedConversation(titled: text)
         let asked = Message(role: .user, text: text)
         thread.messages.append(asked)
+        conversation = thread
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        startReply(in: thread, after: asked)
+    }
+
+    /// The last reply failed: drop it and ask again.
+    private func retry() {
+        guard !isReplying, let thread = conversation, let failed = thread.sortedMessages.last, failed.isError,
+            let asked = thread.sortedMessages.last(where: { $0.role == .user })
+        else { return }
+        thread.messages.removeAll { $0.id == failed.id }
+        context.delete(failed)
+        startReply(in: thread, after: asked)
+    }
+
+    /// Adds an empty reply after `asked` and streams the model's answer into it.
+    private func startReply(in thread: Conversation, after asked: Message) {
         let history = thread.history(limit: config.historyLimit)
         let reply = Message(role: .assistant, text: "")
-        reply.createdAt = asked.createdAt.addingTimeInterval(0.001)
+        reply.createdAt = max(asked.createdAt, .now).addingTimeInterval(0.001)
         thread.messages.append(reply)
         thread.updatedAt = .now
-        conversation = thread
         isReplying = true
 
-        Task {
+        replyTask = Task {
             await stream(into: reply, history: history)
+            // Stopped before any words: the empty reply goes.
+            if Task.isCancelled, reply.text.isEmpty, reply.card == nil, !reply.isError {
+                thread.messages.removeAll { $0.id == reply.id }
+                context.delete(reply)
+            }
             isReplying = false
+            replyTask = nil
             try? context.save()
         }
     }
@@ -128,12 +154,15 @@ public struct ChatView<CardBody: View>: View {
                     case .card(let card): reply.card = card
                     }
                 }
+                if Task.isCancelled { return }
                 if reply.text.isEmpty, reply.card == nil {
                     reply.text = "No answer came back. Try again."
                     reply.isError = true
                 }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             } catch {
+                // Stop keeps what came so far; it isn't an error.
+                if Task.isCancelled || error is CancellationError { return }
                 reply.text = error.localizedDescription
                 reply.isError = true
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -166,26 +195,74 @@ public struct ChatView<CardBody: View>: View {
     }
 }
 
-/// The messages of one conversation, newest at the bottom, following new text as it streams in.
+/// The messages of one conversation, newest at the bottom. Sending jumps to the bottom; a streaming
+/// reply is followed only while the bottom is on screen, so reading back up isn't interrupted. Away
+/// from the bottom, a button jumps back down.
 struct ThreadView<CardBody: View>: View {
     let conversation: Conversation
     let card: (CardPayload) -> CardBody
+    /// Asks again after the last reply failed.
+    let onRetry: () -> Void
+
+    @State private var isAtBottom = true
 
     var body: some View {
         let messages = conversation.sortedMessages
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                ForEach(messages) { message in
-                    MessageRow(message: message, card: card)
+        let last = messages.last
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 18) {
+                    ForEach(messages) { message in
+                        MessageRow(
+                            message: message, card: card,
+                            onRetry: message.id == last?.id && message.isError ? onRetry : nil
+                        )
                         .id(message.id)
+                    }
+                    // On screen means the bottom is in view. An invisible last row is steadier than
+                    // working it out from offsets, which shift with the keyboard and the composer.
+                    Color.clear
+                        .frame(height: 1)
+                        .id(Self.bottom)
+                        .onScrollVisibilityChange(threshold: 0.01) { isAtBottom = $0 }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("thread")
+            // A new message (mine, or the reply starting) always shows.
+            .onChange(of: messages.count) { scrollToBottom(proxy, animated: true) }
+            .onChange(of: last?.text) { if isAtBottom { scrollToBottom(proxy, animated: false) } }
+            .onChange(of: last?.card) { if isAtBottom { scrollToBottom(proxy, animated: true) } }
+            .overlay(alignment: .bottom) {
+                if !isAtBottom {
+                    Button("Scroll to the newest message", systemImage: "arrow.down") {
+                        scrollToBottom(proxy, animated: true)
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 38, height: 38)
+                    .contentShape(.circle)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .accessibilityIdentifier("scroll-to-bottom")
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            .animation(.smooth(duration: 0.2), value: isAtBottom)
         }
-        .defaultScrollAnchor(.bottom)
-        .defaultScrollAnchor(.bottom, for: .sizeChanges)
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private static var bottom: String { "bottom" }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
+        if animated {
+            withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(Self.bottom, anchor: .bottom) }
+        } else {
+            proxy.scrollTo(Self.bottom, anchor: .bottom)
+        }
     }
 }
 

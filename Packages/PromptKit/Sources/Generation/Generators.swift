@@ -49,6 +49,7 @@ public enum Generators {
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) -> Result<any Generator, GeneratorError> {
         #if DEBUG
+            if arguments.contains("-no-model") { return .failure(GeneratorError(message: "No model in this test.")) }
             if arguments.contains("-echo") { return .success(EchoGenerator<Card>()) }
         #endif
         if settings.choice == .openRouter {

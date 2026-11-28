@@ -89,4 +89,79 @@ final class ChatFlowUITests: XCTestCase {
         _ = button("modelRow", in: app).waitForExistence(timeout: 10)
         attach(app, "model-picker")
     }
+
+    @MainActor
+    private func send(_ text: String, in app: XCUIApplication) {
+        let box = app.textFields["composer"].exists ? app.textFields["composer"] : app.textViews["composer"]
+        box.tap()
+        box.typeText(text)
+        button("send", in: app).tap()
+    }
+
+    /// Enough notes to fill more than a screen, each waited for.
+    @MainActor
+    private func fillThread(_ app: XCUIApplication) {
+        for number in 1...4 {
+            send("make a note number \(number)", in: app)
+            XCTAssertTrue(app.staticTexts["Echo: make a note number \(number)"].waitForExistence(timeout: 8))
+            XCTAssertTrue(button("send", in: app).waitForExistence(timeout: 5), "the reply finished")
+        }
+    }
+
+    @MainActor
+    func testLongThreadFollowsTheNewestMessage() {
+        let app = launch()
+        fillThread(app)
+        sleep(1)
+        let newest = app.staticTexts["Echo: make a note number 4"]
+        let composer = app.textFields["composer"].exists ? app.textFields["composer"] : app.textViews["composer"]
+        XCTAssertTrue(newest.isHittable, "the newest reply is on screen")
+        XCTAssertLessThan(newest.frame.maxY, composer.frame.minY, "and not under the composer")
+        XCTAssertFalse(button("scroll-to-bottom", in: app).exists)
+    }
+
+    @MainActor
+    func testScrollingUpShowsAButtonBackDown() {
+        let app = launch()
+        fillThread(app)
+        // The first swipe can just pull the keyboard down.
+        let thread = app.scrollViews["thread"]
+        thread.swipeDown()
+        thread.swipeDown()
+        let down = button("scroll-to-bottom", in: app)
+        XCTAssertTrue(down.waitForExistence(timeout: 3))
+        down.tap()
+        XCTAssertTrue(app.staticTexts["Echo: make a note number 4"].waitForExistence(timeout: 3))
+        sleep(1)
+        XCTAssertFalse(down.exists)
+    }
+
+    @MainActor
+    func testStopEndsTheReply() {
+        let app = launch()
+        let words = (1...40).map { "word\($0)" }.joined(separator: " ")
+        send(words, in: app)
+        let stop = button("stop", in: app)
+        XCTAssertTrue(stop.waitForExistence(timeout: 3))
+        usleep(500_000)
+        stop.tap()
+        XCTAssertTrue(button("send", in: app).waitForExistence(timeout: 3), "send is back")
+        let reply = app.staticTexts.matching(identifier: "reply").firstMatch
+        XCTAssertTrue(reply.exists, "what came so far stays")
+        XCTAssertFalse(reply.label.hasSuffix("word40"), "and nothing more arrives")
+    }
+
+    @MainActor
+    func testTryAgainAsksAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-no-model", "-in-memory", "-fake-speech"]
+        app.launch()
+        send("hello", in: app)
+        let retry = button("retry", in: app)
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        sleep(1)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "reply-error").count, 1, "the failed reply was replaced")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "user-message").count, 1, "the question wasn't sent twice")
+    }
 }

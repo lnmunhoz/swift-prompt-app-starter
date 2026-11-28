@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The glass composer at the bottom of the chat, one capsule: + (a new conversation), the box
-/// (grows to five lines), the mic (tap to listen, tap again to stop) and send. Return sends.
+/// (grows to five lines), the mic (tap to listen, tap again to stop) and send. Return sends. While a
+/// reply streams in, send turns into stop.
 public struct Composer: View {
     @Binding var text: String
     /// Shown in the empty box, and its accessibility label.
@@ -12,10 +13,12 @@ public struct Composer: View {
     let onSend: () -> Void
     let onMic: () -> Void
     let onNew: () -> Void
+    let onStop: () -> Void
 
     public init(
         text: Binding<String>, placeholder: String, isListening: Bool, isCreating: Bool,
-        onSend: @escaping () -> Void, onMic: @escaping () -> Void, onNew: @escaping () -> Void
+        onSend: @escaping () -> Void, onMic: @escaping () -> Void, onNew: @escaping () -> Void,
+        onStop: @escaping () -> Void = {}
     ) {
         _text = text
         self.placeholder = placeholder
@@ -24,6 +27,7 @@ public struct Composer: View {
         self.onSend = onSend
         self.onMic = onMic
         self.onNew = onNew
+        self.onStop = onStop
     }
 
     /// The typed box's height, to show the clear button once the text runs past one line.
@@ -96,7 +100,12 @@ public struct Composer: View {
                 .accessibilityIdentifier("mic")
 
             // While listening, send fades out and the mic slides into its place; it slides back on stop.
-            if !isListening {
+            if isCreating {
+                circle("stop.fill", size: 13, weight: .semibold, fill: 0.32, action: onStop)
+                    .accessibilityLabel("Stop")
+                    .accessibilityIdentifier("stop")
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
+            } else if !isListening {
                 circle("arrow.up", size: 16, weight: .semibold, fill: 0.32, action: onSend)
                     .disabled(!canSend)
                     .accessibilityLabel("Send")
@@ -133,6 +142,7 @@ public struct Composer: View {
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
         .animation(.smooth(duration: 0.35), value: isListening)
+        .animation(.smooth(duration: 0.25), value: isCreating)
         .animation(.smooth(duration: 0.25), value: showsClear)
     }
 
