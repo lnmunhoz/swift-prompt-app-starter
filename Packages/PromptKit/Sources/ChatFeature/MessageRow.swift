@@ -5,13 +5,16 @@ import SwiftUI
 
 /// One message: the person's in a bubble on the right; a reply as plain text on the left, with
 /// its card below. A reply still waiting for its first word shows three breathing dots. Text can be
-/// selected and copied. The last reply, when it failed, has a Try again button.
+/// selected and copied. The last reply, when it failed, has a Try again button. Under a reply, a chip
+/// names the model that answered and opens the model picker, next to what the reply cost.
 struct MessageRow<CardBody: View>: View {
     let message: Message
     let card: (CardPayload) -> CardBody
     var onRetry: (() -> Void)?
     /// This reply is streaming in now: its first words fade in too.
     var isLive = false
+    /// Opens the model picker, from the chip under a reply.
+    var onPickModel: (() -> Void)?
 
     var body: some View {
         switch message.role {
@@ -50,11 +53,8 @@ struct MessageRow<CardBody: View>: View {
                     card(payload)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
-                if !footer.isEmpty {
-                    Text(footer)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .accessibilityIdentifier("reply-footer")
+                if !message.source.isEmpty || message.cost != nil, !message.text.isEmpty || message.card != nil {
+                    ReplyFooter(message: message, onPickModel: onPickModel)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,19 +62,57 @@ struct MessageRow<CardBody: View>: View {
         }
     }
 
-    /// Under a reply: what it cost, and in DEBUG builds which model answered.
-    private var footer: String {
-        var parts: [String] = []
-        #if DEBUG
-            if !message.source.isEmpty { parts.append(message.source) }
-        #endif
-        if let cost = message.cost { parts.append(CostText.dollars(cost)) }
-        return parts.joined(separator: " · ")
-    }
-
     /// Bold, italics, code and links from the model's Markdown; anything else as typed.
     private static func markdown(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}
+
+/// Under a reply: a chip with the model that answered, which opens the model picker, and the cost.
+private struct ReplyFooter: View {
+    let message: Message
+    let onPickModel: (() -> Void)?
+
+    /// The catalog's name for an OpenRouter model, once the catalog has loaded.
+    @State private var model: OpenRouterModel?
+
+    private var name: String { model?.shortName ?? OpenRouterCatalog.shortName(ofID: message.source) }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !message.source.isEmpty {
+                Button {
+                    onPickModel?()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkle").font(.system(size: 10, weight: .semibold))
+                        Text(name).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.primary.opacity(0.06), in: .capsule)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .disabled(onPickModel == nil)
+                .accessibilityLabel("Model: \(name)")
+                .accessibilityHint("Picks who answers next")
+                .accessibilityIdentifier("model-chip")
+            }
+            if let cost = message.cost {
+                Text(CostText.dollars(cost))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .accessibilityIdentifier("reply-cost")
+            }
+        }
+        // OpenRouter model ids have a slash; other answerers already have a readable name.
+        .task(id: message.source) {
+            if message.source.contains("/") { model = await OpenRouterCatalog.model(message.source) }
+        }
     }
 }

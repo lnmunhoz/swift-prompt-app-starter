@@ -22,6 +22,7 @@ public struct ChatView<CardBody: View>: View {
     @State private var isReplying = false
     @State private var showsList = false
     @State private var showsSettings = false
+    @State private var showsModels = false
     /// The reply streaming in now, so stop can cancel it.
     @State private var replyTask: Task<Void, Never>?
     @State private var speech = SpeechInput()
@@ -64,6 +65,9 @@ public struct ChatView<CardBody: View>: View {
                 .sheet(isPresented: $showsSettings) {
                     SettingsView(generator: generator)
                 }
+                .sheet(isPresented: $showsModels) {
+                    ModelSheet()
+                }
                 .onChange(of: speech.transcript) { _, words in
                     guard speech.isListening || !words.isEmpty else { return }
                     prompt = [beforeSpeech.trimmingCharacters(in: .whitespaces), words]
@@ -75,8 +79,11 @@ public struct ChatView<CardBody: View>: View {
 
     @ViewBuilder private var content: some View {
         if let conversation, !conversation.messages.isEmpty {
-            ThreadView(conversation: conversation, isReplying: isReplying, card: card, onRetry: retry)
-                .id(conversation.id)
+            ThreadView(
+                conversation: conversation, isReplying: isReplying, card: card, onRetry: retry,
+                onPickModel: { showsModels = true }
+            )
+            .id(conversation.id)
         } else {
             EmptyStateView(config: config) { prompt = $0 }
         }
@@ -210,6 +217,7 @@ struct ThreadView<CardBody: View>: View {
     let card: (CardPayload) -> CardBody
     /// Asks again after the last reply failed.
     let onRetry: () -> Void
+    let onPickModel: () -> Void
 
     @State private var isAtBottom = true
 
@@ -218,12 +226,14 @@ struct ThreadView<CardBody: View>: View {
         let last = messages.last
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                // Not lazy: scrolling to a row a LazyVStack hasn't built yet can stop short (seen with
+                // the keyboard up), and the jump button then does nothing.
+                VStack(alignment: .leading, spacing: 18) {
                     ForEach(messages) { message in
                         MessageRow(
                             message: message, card: card,
                             onRetry: message.id == last?.id && message.isError ? onRetry : nil,
-                            isLive: message.id == last?.id && isReplying
+                            isLive: message.id == last?.id && isReplying, onPickModel: onPickModel
                         )
                         .id(message.id)
                     }

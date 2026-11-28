@@ -137,7 +137,7 @@ struct SavedSettingsTests {
         settings.openRouterModel = "openai/gpt-5"
         let generator = try Generators.current(card: TestCard.self, instructions: "", settings: settings, arguments: [])
             .get()
-        #expect(generator.name == "OpenRouter (openai/gpt-5)")
+        #expect(generator.name == "openai/gpt-5", "replies keep the model id, for the model chip")
     }
 
     @Test func pickingOpenRouterWithoutAKeyAsksForOne() {
@@ -161,6 +161,15 @@ struct SavedSettingsTests {
         #expect(models.map(\.isFree) == [true, false, false, false])
         #expect(models[3].price == TokenPrice(input: 0.000003, output: 0.000015))
         #expect(models[1].price == nil, "auto's price depends on the model it picks")
+    }
+
+    @Test func modelChipShowsTheShortName() {
+        let free = OpenRouterModel(id: "nvidia/nemotron-3.5-super:free", name: "NVIDIA: Nemotron 3.5 Super (free)", price: nil)
+        #expect(free.maker == "NVIDIA")
+        #expect(free.shortName == "Nemotron 3.5 Super")
+        #expect(OpenRouterModel(id: "x/y", name: "Plain", price: nil).maker == nil)
+        #expect(OpenRouterCatalog.shortName(ofID: "nvidia/nemotron-3.5-super:free") == "nemotron-3.5-super")
+        #expect(OpenRouterCatalog.shortName(ofID: "Echo (DEBUG)") == "Echo (DEBUG)")
     }
 
     @Test func replyCostCountsCachedInputAtItsOwnPrice() {

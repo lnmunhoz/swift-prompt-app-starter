@@ -28,11 +28,24 @@ sample wording with your app's own.
   stay, and a reply stopped before any words disappears. Send comes back.
 - I can select and copy my messages. Long-pressing a reply shows Copy.
 
+**As you, I see which model answered and switch it.**
+- Under each reply, a small chip names the model that answered, with a sparkle and a down arrow:
+  the catalog's short name for an OpenRouter model ("Nemotron 3.5 Super", without the maker or
+  "(free)"), or "On-device" or "Claude". Before the catalog loads it shows the short id
+  ("nemotron-3.5-super").
+- Tapping the chip opens the model picker as a half-height sheet (drag up for full height) with a
+  close button. Its first section, "On this iPhone", has "Automatic" (Apple's on-device model when
+  it's on). The "OpenRouter" section has "Auto" and then the whole catalog, as in Settings.
+- Picking an OpenRouter model switches "Who answers" to OpenRouter and saves the model. Picking
+  Automatic switches back. Either closes the sheet and applies to my next message.
+- Without an OpenRouter key, the OpenRouter section's footer says "Paste your OpenRouter key in
+  Settings to use these."
+
 **As you, I see what a chat cost.**
-- When the model is priced (an OpenRouter model), each reply shows what it cost under it, such as
-  "$0.0012", or "Free" for a free model. Small amounts keep two significant digits.
-- Under the conversation's title, the total so far: "$0.0024 so far", or "No cost so far" when every
-  priced reply was free.
+- When the model is priced (an OpenRouter model), each reply shows what it cost next to its model
+  chip, such as "$0.0012", or "Free" for a free model. Small amounts keep two significant digits.
+- Under the conversation's title, just the total: "$0.0024", or "$0.00" when every priced reply was
+  free. (Lucas: "Instead of this text, just show the dollar amount.")
 - The cost is the tokens OpenRouter reports for the reply, every request included, at the model's
   catalog prices. `openrouter/auto` has no fixed price, so its replies show no cost.
 - Apple's on-device model is free and shows no cost.
@@ -97,12 +110,14 @@ sample wording with your app's own.
 
 **As you, I pick any OpenRouter model.**
 - The Model row shows the model's id, `openrouter/auto` by default. Tapping it opens OpenRouter's
-  whole catalog, by name, with each model's id under its name and a "Free" tag on free models.
-- The first row is "Auto (OpenRouter picks)". It hides while I search or filter.
-- Paid models show their price under the id: "$3 in, $15 out per 1M tokens".
+  whole catalog, by name. Each row has a tile with the maker's first letter, the model's short
+  name, a "Free" tag on free models, and under it the maker and, for paid models, the price:
+  "Google · $0.3 in, $2.5 out per 1M tokens".
+- The first row is "Auto" ("OpenRouter picks a model for each message"). It hides while I search or
+  filter.
 - I can search by name or id. "Free only" shows just the free models.
-- Tapping a model picks it, shows a checkmark next to it, and goes back to Settings. The choice is
-  kept across launches.
+- Tapping a model picks it, switches "Who answers" to OpenRouter, shows a checkmark next to it, and
+  goes back to Settings. The choice is kept across launches.
 - While the catalog loads, a spinner shows. Without the internet it says "No models" with a "Try
   again" button.
 

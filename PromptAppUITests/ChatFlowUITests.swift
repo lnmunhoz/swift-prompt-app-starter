@@ -172,11 +172,30 @@ final class ChatFlowUITests: XCTestCase {
         app.launch()
         send("first", in: app)
         XCTAssertTrue(app.staticTexts["Echo: first"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Echo (DEBUG) · $0.0012"].waitForExistence(timeout: 3), "each reply shows its cost")
+        XCTAssertTrue(app.staticTexts["$0.0012"].waitForExistence(timeout: 3), "each reply shows its cost")
         XCTAssertTrue(button("send", in: app).waitForExistence(timeout: 5))
         send("second", in: app)
-        XCTAssertTrue(app.staticTexts["$0.0024 so far"].waitForExistence(timeout: 8), "the title adds them up")
+        XCTAssertTrue(app.staticTexts["$0.0024"].waitForExistence(timeout: 8), "the title adds them up")
         button("conversations", in: app).tap()
         XCTAssertTrue(app.staticTexts["· $0.0024"].waitForExistence(timeout: 3), "and so does the list")
+    }
+
+    @MainActor
+    func testModelChipOpensThePicker() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-echo", "-in-memory", "-fake-speech"]
+        app.launch()
+        send("hi", in: app)
+        let chip = button("model-chip", in: app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the reply names its model")
+        XCTAssertEqual(chip.label, "Model: Echo (DEBUG)")
+        attach(app, "Model chip")
+        chip.tap()
+        let automatic = app.buttons.matching(identifier: "modelRow").firstMatch
+        XCTAssertTrue(automatic.waitForExistence(timeout: 3), "the picker opens")
+        XCTAssertTrue(app.staticTexts["On this iPhone"].exists || app.staticTexts["ON THIS IPHONE"].exists)
+        attach(app, "Model picker")
+        automatic.tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 3), "picking closes it")
     }
 }

@@ -9,9 +9,9 @@ enum CostText {
         return amount < 0.01 ? amount.formatted(style.precision(.significantDigits(2))) : amount.formatted(style)
     }
 
-    /// Under the conversation's title.
+    /// Under the conversation's title: just the amount, "$0.00" when every reply was free.
     static func total(_ amount: Double) -> String {
-        amount == 0 ? "No cost so far" : "\(dollars(amount)) so far"
+        amount == 0 ? 0.0.formatted(.currency(code: "USD")) : dollars(amount)
     }
 
     /// A model's price in the picker, per million tokens: "$3 in, $15 out per 1M tokens".

@@ -12,6 +12,20 @@ public struct OpenRouterModel: Decodable, Identifiable, Hashable, Sendable {
     /// Costs nothing to call (OpenRouter's ":free" models, with lower rate limits).
     public var isFree: Bool { price?.isFree ?? false }
 
+    /// Who makes it: "NVIDIA" from "NVIDIA: Nemotron 3.5 Super (free)", or nil when the name
+    /// doesn't say.
+    public var maker: String? {
+        guard let colon = name.range(of: ": ") else { return nil }
+        return String(name[..<colon.lowerBound])
+    }
+
+    /// The name without its maker or "(free)": "Nemotron 3.5 Super". Free shows as a tag instead.
+    public var shortName: String {
+        var short = name.range(of: ": ").map { String(name[$0.upperBound...]) } ?? name
+        if short.hasSuffix(" (free)") { short.removeLast(" (free)".count) }
+        return short
+    }
+
     public init(id: String, name: String, price: TokenPrice?) {
         self.id = id
         self.name = name
@@ -87,20 +101,36 @@ public enum OpenRouterCatalog {
     /// Lets OpenRouter pick a model for each message.
     public static let auto = OpenRouterModel(id: "openrouter/auto", name: "Auto (OpenRouter picks)", price: nil)
 
+    /// For a model id with no catalog entry at hand: "nemotron-3.5-super" from
+    /// "nvidia/nemotron-3.5-super:free".
+    public static func shortName(ofID id: String) -> String {
+        let model = id.split(separator: "/").last.map(String.init) ?? id
+        return model.split(separator: ":").first.map(String.init) ?? model
+    }
+
     /// A model's price, from the list loaded once per launch. Nil when the list doesn't load or
     /// doesn't price the model.
     public static func price(of id: String) async -> TokenPrice? {
-        await cache.models()?.first { $0.id == id }?.price
+        await model(id)?.price
+    }
+
+    /// A model from the list loaded once per launch, or nil when it doesn't load or lacks the id.
+    public static func model(_ id: String) async -> OpenRouterModel? {
+        if id == auto.id { return auto }
+        return await cache.models()?.first { $0.id == id }
     }
 
     private static let cache = Cache()
 
     private actor Cache {
-        private var loaded: [OpenRouterModel]?
+        /// One load shared by everyone asking at once. A failed load is tried again next time.
+        private var loading: Task<[OpenRouterModel]?, Never>?
 
         func models() async -> [OpenRouterModel]? {
-            if loaded == nil { loaded = try? await OpenRouterCatalog.fetch() }
-            return loaded
+            if let loading, let models = await loading.value { return models }
+            let task = Task { try? await OpenRouterCatalog.fetch() }
+            loading = task
+            return await task.value
         }
     }
 

@@ -89,7 +89,7 @@ struct SettingsView: View {
                 .buttonBorderShape(.capsule)
             }
             NavigationLink {
-                ModelPicker(selection: $model)
+                ModelPicker()
             } label: {
                 LabeledContent("Model", value: model)
             }
@@ -150,103 +150,5 @@ struct SettingsView: View {
                 }
             }
         }
-    }
-}
-
-/// OpenRouter's whole catalog, searchable, with the free models marked.
-struct ModelPicker: View {
-    @Binding var selection: String
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var models: [OpenRouterModel] = []
-    @State private var failure: String?
-    @State private var query = ""
-    @State private var freeOnly = false
-
-    private var shown: [OpenRouterModel] {
-        let all = (query.isEmpty && !freeOnly ? [OpenRouterCatalog.auto] : []) + models
-        return all.filter { model in
-            (!freeOnly || model.isFree)
-                && (query.isEmpty || model.name.localizedCaseInsensitiveContains(query)
-                    || model.id.localizedCaseInsensitiveContains(query))
-        }
-    }
-
-    var body: some View {
-        List(shown) { model in
-            Button {
-                selection = model.id
-                dismiss()
-            } label: {
-                ModelRow(model: model, isSelected: model.id == selection)
-            }
-            .accessibilityIdentifier("modelRow")
-        }
-        .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search models")
-        .navigationTitle("Model")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Toggle("Free only", isOn: $freeOnly)
-                    .toggleStyle(.button)
-            }
-        }
-        .task { await load() }
-    }
-
-    @ViewBuilder private var emptyState: some View {
-        if let failure, models.isEmpty {
-            ContentUnavailableView {
-                Label("No models", systemImage: "wifi.slash")
-            } description: {
-                Text(failure)
-            } actions: {
-                Button("Try again") { Task { await load() } }
-            }
-        } else if models.isEmpty {
-            ProgressView()
-        } else if shown.isEmpty {
-            ContentUnavailableView.search(text: query)
-        }
-    }
-
-    private func load() async {
-        failure = nil
-        do {
-            models = try await OpenRouterCatalog.fetch()
-        } catch {
-            failure = (error as? GeneratorError)?.message ?? "OpenRouter needs the internet. Check the connection."
-        }
-    }
-}
-
-private struct ModelRow: View {
-    let model: OpenRouterModel
-    let isSelected: Bool
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.name).foregroundStyle(.primary)
-                Text(model.id).font(.caption).foregroundStyle(.secondary)
-                if let price = model.price, !price.isFree {
-                    Text(CostText.perMillion(input: price.input, output: price.output))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            Spacer()
-            if model.isFree {
-                Text("Free")
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(.quaternary, in: .capsule)
-            }
-            if isSelected {
-                Image(systemName: "checkmark").foregroundStyle(.primary)
-            }
-        }
-        .contentShape(.rect)
     }
 }

@@ -111,7 +111,7 @@ public enum Generators {
             "stream_options": .object(["include_usage": .bool(true)])
         ])
         return ModelGenerator(
-            name: "OpenRouter (\(modelID))", label: "OpenRouter", model: model, instructions: instructions,
+            name: modelID, label: "OpenRouter", model: model, instructions: instructions,
             options: options, price: { await OpenRouterCatalog.price(of: modelID) })
     }
 
