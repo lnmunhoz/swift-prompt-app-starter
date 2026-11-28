@@ -13,6 +13,12 @@ struct PromptApp: App {
     private let container = ConversationStore.container(
         inMemory: ProcessInfo.processInfo.arguments.contains("-in-memory"))
 
+    init() {
+        #if DEBUG
+            ModelSettings.Saved.setAsideForUITests()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ChatView(config: AppConfig.chat) {

@@ -16,6 +16,26 @@ extension ModelSettings {
         public static let openRouterModel = "openRouterModel"
         /// The model ids starred in the picker, one per line, in the order they were starred.
         public static let favoriteModels = "favoriteModels"
+
+        #if DEBUG
+            /// UI tests (`-in-memory`) start from default settings and leave yours alone: what was
+            /// saved is set aside at the start of a test launch and put back on the next launch.
+            /// Call it before anything reads the settings, as the app's `init` does.
+            public static func setAsideForUITests(arguments: [String] = ProcessInfo.processInfo.arguments) {
+                let defaults = UserDefaults.standard
+                let keys = [choice, openRouterModel, favoriteModels, "scheme"]
+                let backupKey = "settingsBeforeUITests"
+                if let backup = defaults.dictionary(forKey: backupKey) {
+                    for key in keys { defaults.set(backup[key], forKey: key) }
+                    defaults.removeObject(forKey: backupKey)
+                }
+                guard arguments.contains("-in-memory") else { return }
+                // What's saved, not what a launch argument says for this run.
+                let persisted = Bundle.main.bundleIdentifier.flatMap(defaults.persistentDomain(forName:)) ?? [:]
+                defaults.set(persisted.filter { keys.contains($0.key) }, forKey: backupKey)
+                for key in keys { defaults.removeObject(forKey: key) }
+            }
+        #endif
     }
 
     /// Secrets.xcconfig, then what the person saved on the Settings screen on top.

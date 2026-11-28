@@ -9,7 +9,7 @@ nonisolated enum AppConfig {
         title: "Prompt App",
         placeholder: "Ask anything",
         emptyTitle: "Ask for Anything",
-        emptyMessage: "Type or say it below. Ask a question, or ask for a note.",
+        emptyMessage: "Type or speak a question, or ask for a note.",
         emptyIcon: "sparkles",
         // Tapping one puts it in the box. The first one is also what the fake mic "hears" in UI tests.
         examples: [

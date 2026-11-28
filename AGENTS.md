@@ -26,7 +26,8 @@ how each screen and button behaves.
   directly.
 - Settings the person changes live in `ModelSettings.current()`: the API key in the Keychain
   (`KeyStore`), everything else in UserDefaults under `ModelSettings.Saved` keys. Views write them
-  with `@AppStorage` and the same keys; generators read them on each send.
+  with `@AppStorage` and the same keys; generators read them on each send. A new saved setting also
+  goes in the key list of `Saved.setAsideForUITests`, so UI tests don't change the person's copy.
 - Only `Generation/FoundationModelsErrors.swift` imports `FoundationModels`. AnyLanguageModel has
   types with the same names, so the two never share a file.
 - State: `@Observable` models and SwiftData, read by views. Dependencies come in through `init`.

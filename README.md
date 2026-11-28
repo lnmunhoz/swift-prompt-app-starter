@@ -1,26 +1,58 @@
-# Swift prompt app starter
+<h1 align="center">Swift prompt app starter</h1>
 
-A SwiftUI starter for iPhone apps where you type or speak a prompt and a model answers. It gives you
-the chat screen, a composer with a mic and a send button, saved conversations and a model behind a
-small protocol. Replies stream in as text, and the model can also answer with a rich card that your
-app defines.
+<p align="center">
+  A SwiftUI starter for iPhone apps where you type or speak a prompt and a model answers.<br>
+  Chat, mic, streaming replies, rich cards and any model, ready to rename into your own app.
+</p>
 
-- Apple's on-device model (Foundation Models) answers by default. It's free, private and works
-  offline.
-- Paste an OpenRouter key in Settings to chat with any model in OpenRouter's catalog, and send a
-  test message to check it works. Each reply shows what it cost, and each chat its total. Claude
-  answers too, with a key set at build time.
+<p align="center">
+  <img alt="iOS 26+" src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white">
+  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
+  <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A0A0A">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-555555">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/hero.jpg" alt="Four iPhone screens: the empty chat with example prompts, a conversation with a note card and a text answer, the same card in light mode, and the model picker with starred favorites">
+</p>
+
+## What you get
+
+- **A chat screen.** The composer has a mic and a send button. Conversations are saved with
+  SwiftData, and a list of past chats is one tap away.
+- **Streaming replies that fade in.** New words sweep in at a steady pace, even when a model
+  sends half a paragraph at once. Stop, retry, copy and a jump-to-bottom button are built in.
+- **Rich cards.** The model can answer with a card your app defines, through a tool call. The
+  sample card is a note with a title, a body and tags.
+- **Any model.** Apple's on-device model answers by default: free, private and offline. Paste an
+  OpenRouter key in Settings to use any model in OpenRouter's catalog, or build in a Claude key.
   [AnyLanguageModel](https://github.com/huggingface/AnyLanguageModel) talks to all of them through
   one API.
-- In DEBUG builds a fake "echo" model answers when neither is available, so the Simulator always
-  replies.
+- **A model picker.** A chip under each reply names the model that answered. Tap it to switch.
+  Search the catalog, filter to free models, and star favorites to keep them on top.
+- **What it cost.** Each OpenRouter reply shows its price, and the title shows the chat's total.
+- **Voice input.** Tap the mic and talk. Words appear in the box as you speak, and pauses don't
+  stop it.
+- **Tests and tooling.** Swift Testing for each module, UI tests for the main flows, swift-format
+  and SwiftLint in a pre-commit hook, and `make` commands for everything.
 
-iPhone only, iOS 26 or later, Swift 6.
+In DEBUG builds, a fake "echo" model answers when no other model can, so the Simulator always
+replies. iPhone only, iOS 26 or later, Swift 6.
 
-<p>
-  <img src="docs/empty-state.png" width="260" alt="The empty chat screen with example prompts and the composer">
-  <img src="docs/reply-with-card.png" width="260" alt="A streamed reply with a note card">
-</p>
+## Screens
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/empty-dark.png" width="240" alt="The empty chat with three example prompts"><br><sub>Example prompts to start</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/chat-dark.png" width="240" alt="A conversation with a note card, a text answer and the model chip under each reply"><br><sub>Cards, streamed text and the model chip</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/card-light.png" width="240" alt="A note card in light mode"><br><sub>Light mode follows the system</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/models-dark.png" width="240" alt="The model picker with three starred favorites, the on-device model and the OpenRouter catalog"><br><sub>Model picker with favorites</sub></td>
+    <td align="center"><img src="docs/screenshots/settings-dark.png" width="240" alt="Settings with the answerer switch, OpenRouter key, model, test message and theme"><br><sub>Settings: key, model, test message</sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Start a new app from it
 
@@ -129,6 +161,7 @@ you change the card's fields, the tool changes with them.
 The quickest way: open Settings (the gear), paste an OpenRouter key from
 [openrouter.ai/keys](https://openrouter.ai/keys), pick a model from the catalog and tap "Send a
 test message". The key stays in the device's Keychain. Free models (tagged "Free") cost nothing.
+In the chat, the chip under a reply opens the same catalog, so you can switch models mid-chat.
 
 To build a key into the app instead, or to use Claude:
 
