@@ -35,6 +35,12 @@ nonisolated struct GeneratorError: LocalizedError, Equatable {
 /// Picks who answers: Apple's on-device model when it's there, else Claude when it's set up,
 /// else (DEBUG builds only) the fake echo, so the Simulator always gets a reply.
 enum Generators {
+    /// The app's instructions plus today's date, which neither model knows on its own.
+    nonisolated static func instructions(now: Date = .now) -> String {
+        let today = now.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+        return AppConfig.instructions + "\n\nToday is \(today)."
+    }
+
     static func current(arguments: [String] = ProcessInfo.processInfo.arguments) -> Result<any Generator, GeneratorError> {
         #if DEBUG
             if arguments.contains("-echo") { return .success(EchoGenerator()) }

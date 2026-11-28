@@ -30,17 +30,28 @@ nonisolated struct OnDeviceGenerator: Generator {
     func reply(to history: [Turn]) -> AsyncThrowingStream<ReplyEvent, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                let tool = MakeCardTool { card in continuation.yield(.card(card)) }
-                let session = LanguageModelSession(tools: [tool], instructions: AppConfig.instructions)
-                do {
-                    for try await snapshot in session.streamResponse(to: Self.prompt(from: history)) {
-                        continuation.yield(.text(snapshot.content))
+                let prompt = Self.prompt(from: history)
+                // The model sometimes fails on the first request while it loads; one retry fixes
+                // that. Only before any text has arrived, so the reply never repeats.
+                for attempt in 1...2 {
+                    var gotText = false
+                    let tool = MakeCardTool { card in continuation.yield(.card(card)) }
+                    let session = LanguageModelSession(tools: [tool], instructions: Generators.instructions())
+                    do {
+                        for try await snapshot in session.streamResponse(to: prompt) {
+                            gotText = true
+                            continuation.yield(.text(snapshot.content))
+                        }
+                        continuation.finish()
+                        return
+                    } catch let error as LanguageModelSession.GenerationError {
+                        if attempt == 1, !gotText, Self.isWorthRetrying(error), !Task.isCancelled { continue }
+                        continuation.finish(throwing: GeneratorError(message: Self.message(for: error)))
+                        return
+                    } catch {
+                        continuation.finish(throwing: error)
+                        return
                     }
-                    continuation.finish()
-                } catch let error as LanguageModelSession.GenerationError {
-                    continuation.finish(throwing: GeneratorError(message: Self.message(for: error)))
-                } catch {
-                    continuation.finish(throwing: error)
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -59,7 +70,17 @@ nonisolated struct OnDeviceGenerator: Generator {
         return "The conversation so far:\n\(transcript)\n\nThe person now says: \(last.text)"
     }
 
-    private static func message(for error: LanguageModelSession.GenerationError) -> String {
+    /// The errors that a second try won't fix are the ones about the request itself.
+    static func isWorthRetrying(_ error: LanguageModelSession.GenerationError) -> Bool {
+        switch error {
+        case .guardrailViolation, .refusal, .exceededContextWindowSize, .unsupportedLanguageOrLocale:
+            return false
+        default:
+            return true
+        }
+    }
+
+    static func message(for error: LanguageModelSession.GenerationError) -> String {
         switch error {
         case .guardrailViolation, .refusal:
             return "The on-device model wouldn't answer that. Try asking another way."
@@ -67,8 +88,10 @@ nonisolated struct OnDeviceGenerator: Generator {
             return "This conversation is too long for the on-device model. Start a new one."
         case .unsupportedLanguageOrLocale:
             return "The on-device model doesn't support this language yet."
+        case .rateLimited:
+            return "The on-device model is busy. Try again in a moment."
         default:
-            return error.localizedDescription
+            return "The on-device model couldn't answer. Try again."
         }
     }
 }

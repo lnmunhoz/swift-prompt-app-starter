@@ -88,7 +88,7 @@ nonisolated struct ClaudeGenerator: Generator {
             "model": config.model,
             "max_tokens": 16000,
             "stream": true,
-            "system": AppConfig.instructions,
+            "system": Generators.instructions(),
             // Chat replies don't need deep thinking; low effort answers faster.
             "output_config": ["effort": "low"],
             "messages": history.map { ["role": $0.role.rawValue, "content": $0.text] },

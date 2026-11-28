@@ -107,6 +107,13 @@ struct GeneratorTests {
         #expect(generator is EchoGenerator)
     }
 
+    @Test func instructionsTellTheModelTodaysDate() throws {
+        let day = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 14)))
+        let instructions = Generators.instructions(now: day)
+        #expect(instructions.hasPrefix(AppConfig.instructions))
+        #expect(instructions.contains(day.formatted(.dateTime.weekday(.wide).day().month(.wide).year())))
+    }
+
     @Test func onDevicePromptCarriesEarlierTurns() {
         let prompt = OnDeviceGenerator.prompt(from: [
             Turn(role: .user, text: "Hi"),

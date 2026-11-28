@@ -56,7 +56,11 @@ sample wording with your app's own.
 ## Models
 
 **As you, I get an answer wherever I run the app.**
-- Apple's on-device model answers when Apple Intelligence is on.
+- Apple's on-device model answers when Apple Intelligence is on. In the Simulator it uses the
+  Mac's model, when the Mac has Apple Intelligence on.
+- If Apple's model fails before any words arrive, it tries once more. If that fails too, the reply
+  says "The on-device model couldn't answer. Try again."
+- Both models are told today's date, so "What day is today?" gets the right answer.
 - Otherwise Claude answers, when a key or proxy is set in `Config/Secrets.xcconfig`.
 - Otherwise, in DEBUG builds, the echo model answers "Echo: " plus my prompt, and makes a card when
   the prompt mentions a note. DEBUG builds show which model answered under each reply.
