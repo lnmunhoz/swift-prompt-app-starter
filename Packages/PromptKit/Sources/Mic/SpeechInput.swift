@@ -237,10 +237,16 @@ public final class SpeechInput {
     private static func allowed() async -> Bool {
         let mic = await AVAudioApplication.requestRecordPermission()
         guard mic else { return false }
-        let speech: SFSpeechRecognizerAuthorizationStatus = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+        return await speechAuthorization() == .authorized
+    }
+
+    /// iOS answers on a background queue the first time it asks. Built outside the main actor, the
+    /// callback isn't main-actor code; inside it, Swift traps when the answer comes off the main
+    /// thread (the app crashed on the first mic tap).
+    private nonisolated static func speechAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in continuation.resume(returning: status) }
         }
-        return speech == .authorized
     }
 }
 
