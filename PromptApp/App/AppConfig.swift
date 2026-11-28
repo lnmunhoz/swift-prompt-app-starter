@@ -24,8 +24,9 @@ nonisolated enum AppConfig {
     /// The model's instructions, for Apple's on-device model and for Claude alike.
     static let instructions = """
         You are a helpful assistant inside an iPhone app. Answer in a few short sentences of plain \
-        text. When the person asks you to write, save or make a note, call the \(Card.toolName) tool \
-        with the note, then reply with one short sentence.
+        text. Only when the person asks you to write, save or make a note, call the \(Card.toolName) \
+        tool with the note, then reply with one short sentence. Answer every other question in text, \
+        without a note.
         """
 
     /// How many earlier messages go to the model with each new one.

@@ -22,6 +22,7 @@ sample wording with your app's own.
 **As you, I ask for a card and get one.**
 - When I ask for the app's kind of card (in the sample, a note), the reply shows the card under its
   text: a title, the body and up to three tags.
+- Questions that don't ask for one get a text answer and no card.
 
 **As you, I see what went wrong.**
 - When no model can answer, the reply says why, with a warning icon. Examples: "Turn on Apple
@@ -60,7 +61,8 @@ sample wording with your app's own.
   Mac's model, when the Mac has Apple Intelligence on.
 - If Apple's model fails before any words arrive, it tries once more. If that fails too, the reply
   says "The on-device model couldn't answer. Try again."
-- Both models are told today's date, so "What day is today?" gets the right answer.
+- Both models are told the date, time and time zone, so "What day is today?" and "What time is
+  it?" get the right answer.
 - Otherwise Claude answers, when a key or proxy is set in `Config/Secrets.xcconfig`.
 - Otherwise, in DEBUG builds, the echo model answers "Echo: " plus my prompt, and makes a card when
   the prompt mentions a note. DEBUG builds show which model answered under each reply.

@@ -107,11 +107,23 @@ struct GeneratorTests {
         #expect(generator is EchoGenerator)
     }
 
-    @Test func instructionsTellTheModelTodaysDate() throws {
-        let day = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 14)))
-        let instructions = Generators.instructions(now: day)
+    @Test func instructionsTellTheModelTheDateAndTime() throws {
+        let bangkok = try #require(TimeZone(identifier: "Asia/Bangkok"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = bangkok
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 14, hour: 22, minute: 12)))
+        let instructions = Generators.instructions(now: now, timeZone: bangkok)
         #expect(instructions.hasPrefix(AppConfig.instructions))
-        #expect(instructions.contains(day.formatted(.dateTime.weekday(.wide).day().month(.wide).year())))
+        #expect(instructions.contains("2026"))
+        #expect(instructions.contains("10:12"))
+        #expect(instructions.contains("Asia/Bangkok"))
+    }
+
+    @Test func untypedModelErrorsAreRetriedWithAReadableMessage() {
+        let error = NSError(domain: "FoundationModels.LanguageModelSession.GenerationError", code: -1)
+        let failure = OnDeviceGenerator.failure(for: error)
+        #expect(failure.retry)
+        #expect(failure.message == "The on-device model couldn't answer. Try again.")
     }
 
     @Test func onDevicePromptCarriesEarlierTurns() {

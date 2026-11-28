@@ -44,12 +44,13 @@ nonisolated struct OnDeviceGenerator: Generator {
                         }
                         continuation.finish()
                         return
-                    } catch let error as LanguageModelSession.GenerationError {
-                        if attempt == 1, !gotText, Self.isWorthRetrying(error), !Task.isCancelled { continue }
-                        continuation.finish(throwing: GeneratorError(message: Self.message(for: error)))
+                    } catch is CancellationError {
+                        continuation.finish(throwing: CancellationError())
                         return
                     } catch {
-                        continuation.finish(throwing: error)
+                        let failure = Self.failure(for: error)
+                        if attempt == 1, !gotText, failure.retry, !Task.isCancelled { continue }
+                        continuation.finish(throwing: GeneratorError(message: failure.message))
                         return
                     }
                 }
@@ -70,28 +71,25 @@ nonisolated struct OnDeviceGenerator: Generator {
         return "The conversation so far:\n\(transcript)\n\nThe person now says: \(last.text)"
     }
 
-    /// The errors that a second try won't fix are the ones about the request itself.
-    static func isWorthRetrying(_ error: LanguageModelSession.GenerationError) -> Bool {
-        switch error {
-        case .guardrailViolation, .refusal, .exceededContextWindowSize, .unsupportedLanguageOrLocale:
-            return false
-        default:
-            return true
+    /// What to do when the model fails: retry, and what to tell the person. Errors about the
+    /// request itself won't change on a second try. Anything else is retried, including the
+    /// errors the model service sends without a type (`GenerationError error -1`), which come
+    /// and go while the model loads or is busy.
+    static func failure(for error: any Error) -> (retry: Bool, message: String) {
+        guard let error = error as? LanguageModelSession.GenerationError else {
+            return (true, "The on-device model couldn't answer. Try again.")
         }
-    }
-
-    static func message(for error: LanguageModelSession.GenerationError) -> String {
         switch error {
         case .guardrailViolation, .refusal:
-            return "The on-device model wouldn't answer that. Try asking another way."
+            return (false, "The on-device model wouldn't answer that. Try asking another way.")
         case .exceededContextWindowSize:
-            return "This conversation is too long for the on-device model. Start a new one."
+            return (false, "This conversation is too long for the on-device model. Start a new one.")
         case .unsupportedLanguageOrLocale:
-            return "The on-device model doesn't support this language yet."
+            return (false, "The on-device model doesn't support this language yet.")
         case .rateLimited:
-            return "The on-device model is busy. Try again in a moment."
+            return (true, "The on-device model is busy. Try again in a moment.")
         default:
-            return "The on-device model couldn't answer. Try again."
+            return (true, "The on-device model couldn't answer. Try again.")
         }
     }
 }
