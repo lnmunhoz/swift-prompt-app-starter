@@ -58,7 +58,7 @@ public struct Composer: View {
                             if text.isEmpty {
                                 Text("Listening…").foregroundStyle(.secondary)
                             } else {
-                                FadingText(AttributedString(text), fade: 0.35, stagger: 0.022, maxSweep: 1)
+                                FadingText(AttributedString(text), pace: 0.022, maxLag: 1)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

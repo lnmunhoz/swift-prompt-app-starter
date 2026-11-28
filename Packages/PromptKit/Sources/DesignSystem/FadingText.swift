@@ -1,26 +1,34 @@
 import SwiftUI
 
 /// Text whose new characters fade in as it grows, sweeping left to right, the way chat apps show
-/// a streaming answer. Each batch of new characters (a token, a word) fades in over `fade`, one
-/// `stagger` apart, and the whole batch starts within `maxSweep`, so a fast model never queues text
-/// behind the stream. Text that's already there when the view appears shows at once unless
-/// `fadesInFirstText` is set. Once every character is in, the animation stops.
+/// a streaming answer. Models send text in bursts (a token, then half a paragraph), so the reveal
+/// doesn't follow the network: characters come in at a steady `pace`, each fading in over `fade`.
+/// When a burst puts the reveal more than `maxLag` behind, it speeds up (to `fastestPace` at most)
+/// to catch up, so a burst sweeps in rather than appearing at once. Text that's already there when
+/// the view appears shows at once unless `fadesInFirstText` is set. Once every character is in, the
+/// animation stops.
 public struct FadingText: View {
     let content: AttributedString
     let fadesInFirstText: Bool
     let fade: Double
-    let stagger: Double
-    let maxSweep: Double
+    let pace: Double
+    let fastestPace: Double
+    let maxLag: Double
 
+    /// - Parameters:
+    ///   - pace: Seconds between characters while the reveal keeps up (0.014 is about 70 a second).
+    ///   - fastestPace: Seconds between characters when it's catching up.
+    ///   - maxLag: How far behind the text that has arrived the reveal may fall before it speeds up.
     public init(
-        _ content: AttributedString, fadesInFirstText: Bool = false, fade: Double = 0.4, stagger: Double = 0.012,
-        maxSweep: Double = 0.3
+        _ content: AttributedString, fadesInFirstText: Bool = false, fade: Double = 0.35, pace: Double = 0.014,
+        fastestPace: Double = 0.004, maxLag: Double = 1.2
     ) {
         self.content = content
         self.fadesInFirstText = fadesInFirstText
         self.fade = fade
-        self.stagger = stagger
-        self.maxSweep = maxSweep
+        self.pace = pace
+        self.fastestPace = fastestPace
+        self.maxLag = maxLag
     }
 
     /// When each character starts to appear.
@@ -58,10 +66,12 @@ public struct FadingText: View {
             return
         }
         let added = count - births.count
-        let step = min(stagger, maxSweep / Double(added))
         let now = Date.now
-        // New characters queue behind any still fading in, but never more than `maxSweep` behind.
-        var next = max(now, min((births.last ?? .distantPast).addingTimeInterval(step), now.addingTimeInterval(maxSweep)))
+        // New characters queue behind the ones still waiting to appear.
+        let queueEnd = max(now, births.last ?? .distantPast)
+        let room = maxLag - queueEnd.timeIntervalSince(now)
+        let step = room > 0 ? min(pace, max(fastestPace, room / Double(added))) : fastestPace
+        var next = births.isEmpty ? now : max(now, queueEnd.addingTimeInterval(step))
         for _ in 0..<added {
             births.append(next)
             next = next.addingTimeInterval(step)

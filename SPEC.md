@@ -15,8 +15,9 @@ sample wording with your app's own.
 - Send is enabled once the box has text. Return on the keyboard also sends.
 - My message appears in a bubble on the right, and the box clears.
 - The reply appears on the left. Three breathing dots show until the first words arrive, then the
-  text fills in as the model writes it. New words fade in, sweeping left to right, and never lag
-  more than a moment behind the model.
+  text fills in as the model writes it. New words fade in at a steady pace, sweeping left to right.
+  When the model sends a big burst at once, the reveal speeds up to catch up within about a second,
+  so text never pops in all at once, including when the reply finishes.
 - Sending scrolls the thread to the bottom, so my message and the reply's dots are always in view
   above the composer, even in a long thread and with the keyboard up.
 - While the reply streams, the thread follows the newest words as long as I'm at the bottom. If I

@@ -127,6 +127,10 @@ public struct ChatView<CardBody: View>: View {
         thread.messages.append(reply)
         thread.updatedAt = .now
         isReplying = true
+        // Saving swaps SwiftData's temporary IDs for permanent ones, and the thread knows its rows
+        // by ID. Save now, before any text, so the reply's row isn't rebuilt mid-stream (a rebuilt
+        // row shows its text at once and cuts the fade short).
+        try? context.save()
 
         replyTask = Task {
             await stream(into: reply, history: history)

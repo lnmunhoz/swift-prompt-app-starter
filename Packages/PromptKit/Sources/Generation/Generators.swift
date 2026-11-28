@@ -51,7 +51,10 @@ public enum Generators {
         #if DEBUG
             if arguments.contains("-no-model") { return .failure(GeneratorError(message: "No model in this test.")) }
             if arguments.contains("-echo") {
-                return .success(EchoGenerator<Card>(cost: arguments.contains("-echo-cost") ? 0.0012 : nil))
+                return .success(
+                    EchoGenerator<Card>(
+                        cost: arguments.contains("-echo-cost") ? 0.0012 : nil,
+                        burstAfter: arguments.contains("-echo-burst") ? 3 : nil))
             }
         #endif
         if settings.choice == .openRouter {
