@@ -1,13 +1,10 @@
-import Foundation
-import FoundationModels
+import Generation
 
 /// The rich reply this app can give: here, a note. Replace it with your app's own (a recipe, a
-/// workout, a flashcard), and keep the four statics and `jsonSchema` in step with the fields.
-///
-/// Apple's model fills it through `@Generable`; Claude fills it through a tool whose input follows
-/// `jsonSchema`. Both call the tool `toolName`.
+/// workout, a flashcard). Every model fills it through the `toolName` tool, whose arguments are
+/// these `@Generable` fields and their guides.
 @Generable(description: "A short note the person asked for")
-nonisolated struct Card: Codable, Equatable, Sendable {
+nonisolated struct Card {
     @Guide(description: "A short title, two to six words")
     var title: String
 
@@ -16,26 +13,15 @@ nonisolated struct Card: Codable, Equatable, Sendable {
 
     @Guide(description: "Up to three one-word tags", .maximumCount(3))
     var tags: [String]
+}
 
-    /// What one card is called in messages to the person.
+// The card's names, kept out of the struct: @Generable would read them as fields the model fills.
+extension Card: CardContent {
     static let kindName = "note"
-    /// The tool the model calls to make a card.
     static let toolName = "makeNote"
     static let toolDescription =
         "Saves a note and shows it as a card. Use it only when the message asks to write, save, note or make a note. Never use it to answer a question."
+    static let example = Card(title: "Dentist", body: "Tomorrow at 9. Bring the insurance card.", tags: ["health"])
 
-    /// The same fields as JSON Schema, for Claude's tool definition.
-    static let jsonSchema = """
-        {
-          "type": "object",
-          "properties": {
-            "title": {"type": "string", "description": "A short title, two to six words"},
-            "body": {"type": "string", "description": "The note itself, one to four sentences"},
-            "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 3,
-                     "description": "Up to three one-word tags"}
-          },
-          "required": ["title", "body", "tags"],
-          "additionalProperties": false
-        }
-        """
+    var summary: String { title }
 }

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f Local.mk ] && export DEVELOPER_DIR="$(sed -n 's/^DEVELOPER_DIR *[?:]*= *//p' Local.mk | head -1)"
-dirs=(PromptApp PromptAppTests PromptAppUITests)
+dirs=(PromptApp PromptAppTests PromptAppUITests Packages/PromptKit)
 status=0
 echo "swift-format…"
 xcrun swift-format lint --strict --recursive --parallel "${dirs[@]}" || status=1

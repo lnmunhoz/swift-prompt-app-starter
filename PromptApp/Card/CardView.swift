@@ -32,6 +32,6 @@ struct CardView: View {
 }
 
 #Preview {
-    CardView(card: Card(title: "Dentist", body: "Tomorrow at 9. Bring the insurance card.", tags: ["health"]))
+    CardView(card: .example)
         .padding()
 }

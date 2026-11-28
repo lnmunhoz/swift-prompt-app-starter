@@ -9,10 +9,14 @@ private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "PromptApp",
 /// `transcript` as the person speaks. On-device where the language supports it. Tap to start,
 /// tap to stop; pauses don't stop it, and what was heard stays in the box to edit and send.
 @Observable
-final class SpeechInput {
-    private(set) var isListening = false
-    private(set) var transcript = ""
-    var error: String?
+public final class SpeechInput {
+    public private(set) var isListening = false
+    public private(set) var transcript = ""
+    public var error: String?
+    /// What the fake mic "hears" in UI tests (`-fake-speech`, DEBUG builds).
+    public var fakePhrase = "hello"
+
+    public init() {}
 
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -44,7 +48,7 @@ final class SpeechInput {
 
     /// Starts listening. `isListening` turns on at once, so the mic shows it on the tap, before the
     /// permission check and audio setup finish.
-    func start() async {
+    public func start() async {
         guard !isListening else { return }
         isListening = true
         userStopped = false
@@ -93,7 +97,7 @@ final class SpeechInput {
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
-                throw GeneratorError(message: "No microphone input.")
+                throw MicError.noInput
             }
             input.removeTap(onBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tap(into: request))
@@ -173,10 +177,10 @@ final class SpeechInput {
     }
 
     #if DEBUG
-        /// UI tests can't use a microphone: this "hears" the first example prompt a few words at a
+        /// UI tests can't use a microphone: this "hears" `fakePhrase` a few words at a
         /// time, the way the recogniser's partial results arrive, until stop is tapped.
         private func fakeSpeech() {
-            let words = (AppConfig.examples.first ?? "hello").split(separator: " ")
+            let words = fakePhrase.split(separator: " ")
             Task {
                 var count = 0
                 while isListening, !userStopped, count < words.count {
@@ -190,7 +194,7 @@ final class SpeechInput {
     #endif
 
     /// Stops listening; what was heard stays in `transcript`.
-    func stop() {
+    public func stop() {
         guard isListening else { return }
         userStopped = true
         request?.endAudio()
@@ -217,7 +221,7 @@ final class SpeechInput {
 
     /// A result that isn't a revision of the last one but the start of a new utterance: much
     /// shorter, and not just the start of what was there ("ten rounds" → "10 rounds" is a revision).
-    nonisolated static func isNewUtterance(_ new: String, after old: String) -> Bool {
+    nonisolated public static func isNewUtterance(_ new: String, after old: String) -> Bool {
         guard old.count >= 4 else { return false }
         let newChars = Array(new.lowercased()), oldChars = Array(old.lowercased())
         guard Double(newChars.count) < Double(oldChars.count) * 0.6 else { return false }
@@ -238,4 +242,11 @@ final class SpeechInput {
         }
         return speech == .authorized
     }
+}
+
+/// Why the mic couldn't start.
+enum MicError: LocalizedError {
+    case noInput
+
+    var errorDescription: String? { "No microphone input." }
 }

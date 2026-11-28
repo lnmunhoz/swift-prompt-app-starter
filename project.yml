@@ -7,6 +7,10 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: en
+# The shared code lives in a local package; the app links its one product.
+packages:
+  PromptKit:
+    path: Packages/PromptKit
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -27,6 +31,8 @@ targets:
     platform: iOS
     sources:
       - path: PromptApp
+    dependencies:
+      - package: PromptKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -46,10 +52,12 @@ targets:
           - UIInterfaceOrientationPortrait
         NSMicrophoneUsageDescription: Lets you speak a prompt instead of typing it.
         NSSpeechRecognitionUsageDescription: Turns what you say into text in the box.
-        # Read by ClaudeConfig. Empty unless Config/Secrets.xcconfig sets them.
+        # Read by ModelSettings. Empty unless Config/Secrets.xcconfig sets them.
         ClaudeAPIKey: $(CLAUDE_API_KEY)
         ClaudeProxyURL: $(CLAUDE_PROXY_URL)
         ClaudeModel: $(CLAUDE_MODEL)
+        OpenRouterAPIKey: $(OPENROUTER_API_KEY)
+        OpenRouterModel: $(OPENROUTER_MODEL)
   PromptAppTests:
     type: bundle.unit-test
     platform: iOS
@@ -84,5 +92,8 @@ schemes:
         PromptApp: all
     test:
       targets:
+        - package: PromptKit/GenerationTests
+        - package: PromptKit/PersistenceTests
+        - package: PromptKit/MicTests
         - PromptAppTests
         - PromptAppUITests

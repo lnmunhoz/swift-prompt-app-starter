@@ -11,6 +11,6 @@ id="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
 
 sed -i '' -E "s/^APP_DISPLAY_NAME = .*/APP_DISPLAY_NAME = $name/" Config/Base.xcconfig
 sed -i '' -E "s/^APP_BUNDLE_NAME = .*/APP_BUNDLE_NAME = $id/" Config/Base.xcconfig
-sed -i '' -E "s/(static let title = )\".*\"/\1\"$name\"/" PromptApp/App/AppConfig.swift
+sed -i '' -E "s/^(        title: )\".*\",/\1\"$name\",/" PromptApp/App/AppConfig.swift
 echo "Renamed to \"$name\" (bundle ID ends in .$id)."
 echo "Next: edit PromptApp/App/AppConfig.swift, PromptApp/Card/, README.md and SPEC.md for your app."

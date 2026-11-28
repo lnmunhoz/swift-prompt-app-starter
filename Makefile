@@ -19,6 +19,9 @@ SCHEME := PromptApp
 DD := build/dd
 SIM_APP := $(DD)/Build/Products/Debug-iphonesimulator/PromptApp.app
 DEVICE_APP := $(DD)/Build/Products/Debug-iphoneos/PromptApp.app
+# AnyLanguageModel's @Generable is a macro. Xcode asks you to trust it once; command-line builds
+# skip that check.
+XCFLAGS := -skipMacroValidation
 SIM_ID = $(shell scripts/sim-id.sh "$(SIM)")
 
 .PHONY: setup generate build run device test lint format rename skills icon clean
@@ -32,7 +35,7 @@ generate:
 
 build: generate
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination "platform=iOS Simulator,id=$(SIM_ID)" \
-		-derivedDataPath $(DD) build | scripts/xcpretty.sh
+		-derivedDataPath $(DD) $(XCFLAGS) build | scripts/xcpretty.sh
 
 run: build
 	@xcrun simctl boot $(SIM_ID) 2>/dev/null || true
@@ -43,18 +46,18 @@ run: build
 device: generate
 	@test -n "$(DEVICE)" || { echo "No iPhone set: run make setup, or make device DEVICE=<id from xcrun devicectl list devices>"; exit 1; }
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'generic/platform=iOS' -derivedDataPath $(DD) \
-		-allowProvisioningUpdates build | scripts/xcpretty.sh
+		-allowProvisioningUpdates $(XCFLAGS) build | scripts/xcpretty.sh
 	xcrun devicectl device install app --device $(DEVICE) $(DEVICE_APP)
 
 test: generate
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination "platform=iOS Simulator,id=$(SIM_ID)" \
-		-derivedDataPath $(DD) test | scripts/xcpretty.sh
+		-derivedDataPath $(DD) $(XCFLAGS) test | scripts/xcpretty.sh
 
 lint:
 	@scripts/lint.sh
 
 format:
-	xcrun swift-format format --in-place --recursive --parallel PromptApp PromptAppTests PromptAppUITests
+	xcrun swift-format format --in-place --recursive --parallel PromptApp PromptAppTests PromptAppUITests Packages/PromptKit
 
 rename:
 	@scripts/rename.sh "$(NAME)"

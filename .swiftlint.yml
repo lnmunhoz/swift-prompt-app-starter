@@ -4,6 +4,8 @@ included:
   - PromptApp
   - PromptAppTests
   - PromptAppUITests
+  - Packages/PromptKit/Sources
+  - Packages/PromptKit/Tests
 disabled_rules:
   - line_length        # swift-format
   - trailing_comma     # swift-format

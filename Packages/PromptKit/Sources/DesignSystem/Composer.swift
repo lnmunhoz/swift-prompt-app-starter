@@ -2,14 +2,29 @@ import SwiftUI
 
 /// The glass composer at the bottom of the chat, one capsule: + (a new conversation), the box
 /// (grows to five lines), the mic (tap to listen, tap again to stop) and send. Return sends.
-struct Composer: View {
+public struct Composer: View {
     @Binding var text: String
+    /// Shown in the empty box, and its accessibility label.
+    let placeholder: String
     let isListening: Bool
     /// A reply is streaming in; send waits for it.
     let isCreating: Bool
     let onSend: () -> Void
     let onMic: () -> Void
     let onNew: () -> Void
+
+    public init(
+        text: Binding<String>, placeholder: String, isListening: Bool, isCreating: Bool,
+        onSend: @escaping () -> Void, onMic: @escaping () -> Void, onNew: @escaping () -> Void
+    ) {
+        _text = text
+        self.placeholder = placeholder
+        self.isListening = isListening
+        self.isCreating = isCreating
+        self.onSend = onSend
+        self.onMic = onMic
+        self.onNew = onNew
+    }
 
     /// The typed box's height, to show the clear button once the text runs past one line.
     @State private var fieldHeight: CGFloat = 0
@@ -24,7 +39,7 @@ struct Composer: View {
     /// More than one line typed (one line is about 34 pt tall with its padding).
     private var showsClear: Bool { !isListening && !text.isEmpty && fieldHeight > 46 }
 
-    var body: some View {
+    public var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             circle("plus", size: 18, weight: .regular, fill: 0.10, action: onNew)
                 .disabled(isListening)
@@ -52,7 +67,7 @@ struct Composer: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("composer")
                 } else {
-                    TextField(AppConfig.placeholder, text: $text, axis: .vertical)
+                    TextField(placeholder, text: $text, axis: .vertical)
                         .lineLimit(1...5)
                         .submitLabel(.send)
                         .padding(.vertical, 6)
@@ -62,7 +77,7 @@ struct Composer: View {
                             text = String(value.dropLast())
                             onSend()
                         }
-                        .accessibilityLabel(AppConfig.placeholder)
+                        .accessibilityLabel(placeholder)
                         .accessibilityIdentifier("composer")
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.height
@@ -139,10 +154,12 @@ struct Composer: View {
 }
 
 /// Dims and shrinks a touch while pressed; dims when disabled.
-private struct Pressable: ButtonStyle {
+public struct Pressable: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
-    func makeBody(configuration: Configuration) -> some View {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
             .scaleEffect(configuration.isPressed ? 0.92 : 1)

@@ -1,5 +1,5 @@
 // Settings every build reads. `make rename` changes the name and bundle ID here.
-// Your own values (team, bundle prefix, Claude key) go in the git-ignored Local.xcconfig and
+// Your own values (team, bundle prefix, model keys) go in the git-ignored Local.xcconfig and
 // Secrets.xcconfig below; never put them in this file, it's public.
 
 APP_DISPLAY_NAME = Prompt App
@@ -13,6 +13,10 @@ DEVELOPMENT_TEAM =
 CLAUDE_API_KEY =
 CLAUDE_PROXY_URL =
 CLAUDE_MODEL = claude-opus-5-5
+
+// OpenRouter (optional), any model behind one key. Also set in Secrets.xcconfig.
+OPENROUTER_API_KEY =
+OPENROUTER_MODEL = openrouter/auto
 
 #include? "Local.xcconfig"
 #include? "Secrets.xcconfig"

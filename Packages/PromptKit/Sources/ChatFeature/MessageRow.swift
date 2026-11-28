@@ -1,9 +1,13 @@
+import DesignSystem
+import Generation
+import Persistence
 import SwiftUI
 
 /// One message: the person's in a bubble on the right; a reply as plain text on the left, with
 /// its card below. A reply still waiting for its first word shows three breathing dots.
-struct MessageRow: View {
+struct MessageRow<CardBody: View>: View {
     let message: Message
+    let card: (CardPayload) -> CardBody
 
     var body: some View {
         switch message.role {
@@ -28,8 +32,8 @@ struct MessageRow: View {
                         .textSelection(.enabled)
                         .accessibilityIdentifier("reply")
                 }
-                if let card = message.card {
-                    CardView(card: card)
+                if let payload = message.card {
+                    card(payload)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
                 #if DEBUG
@@ -47,26 +51,5 @@ struct MessageRow: View {
     private static func markdown(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-    }
-}
-
-/// Three dots that breathe while a reply is on its way.
-struct TypingDots: View {
-    @State private var on = false
-
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3) { index in
-                Circle()
-                    .frame(width: 7, height: 7)
-                    .opacity(on ? 0.8 : 0.25)
-                    .animation(.easeInOut(duration: 0.6).repeatForever().delay(Double(index) * 0.2), value: on)
-            }
-        }
-        .foregroundStyle(.secondary)
-        .padding(.vertical, 6)
-        .onAppear { on = true }
-        .accessibilityLabel("Thinking")
-        .accessibilityIdentifier("typing")
     }
 }

@@ -1,24 +1,44 @@
+import DesignSystem
+import Generation
+import Mic
+import Persistence
 import SwiftData
 import SwiftUI
 
 /// The one screen: the open conversation, the composer at the bottom, the conversation list and
-/// the theme menu in the toolbar. A new conversation is only saved once its first message is sent.
-struct ChatView: View {
+/// Settings in the toolbar. A new conversation is only saved once its first message is sent.
+///
+/// The app gives it the words (`config`), who answers (`generator`, asked again on each send, so
+/// turning on Apple Intelligence takes effect at once) and how its card looks (`card`).
+public struct ChatView<CardBody: View>: View {
+    let config: ChatConfig
+    let generator: () -> Result<any Generator, GeneratorError>
+    let card: (CardPayload) -> CardBody
+
     @Environment(\.modelContext) private var context
-    @AppStorage("scheme") private var scheme = "system"
 
     @State private var conversation: Conversation?
     @State private var prompt = ""
     @State private var isReplying = false
     @State private var showsList = false
+    @State private var showsSettings = false
     @State private var speech = SpeechInput()
     /// What the box held when the mic started; the words spoken go after it.
     @State private var beforeSpeech = ""
 
-    var body: some View {
+    public init(
+        config: ChatConfig, generator: @escaping () -> Result<any Generator, GeneratorError>,
+        @ViewBuilder card: @escaping (CardPayload) -> CardBody
+    ) {
+        self.config = config
+        self.generator = generator
+        self.card = card
+    }
+
+    public var body: some View {
         NavigationStack {
             content
-                .navigationTitle(conversation?.title ?? AppConfig.title)
+                .navigationTitle(conversation?.title ?? config.title)
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .bottom) {
@@ -30,26 +50,30 @@ struct ChatView: View {
                                 .padding(.horizontal, 24)
                         }
                         Composer(
-                            text: $prompt, isListening: speech.isListening, isCreating: isReplying,
-                            onSend: send, onMic: mic, onNew: newConversation)
+                            text: $prompt, placeholder: config.placeholder, isListening: speech.isListening,
+                            isCreating: isReplying, onSend: send, onMic: mic, onNew: newConversation)
                     }
                 }
                 .sheet(isPresented: $showsList) {
                     ConversationList(selection: $conversation)
+                }
+                .sheet(isPresented: $showsSettings) {
+                    SettingsView(generator: generator)
                 }
                 .onChange(of: speech.transcript) { _, words in
                     guard speech.isListening || !words.isEmpty else { return }
                     prompt = [beforeSpeech.trimmingCharacters(in: .whitespaces), words]
                         .filter { !$0.isEmpty }.joined(separator: " ")
                 }
+                .onAppear { speech.fakePhrase = config.examples.first ?? "hello" }
         }
     }
 
     @ViewBuilder private var content: some View {
         if let conversation, !conversation.messages.isEmpty {
-            ThreadView(conversation: conversation)
+            ThreadView(conversation: conversation, card: card)
         } else {
-            EmptyStateView { prompt = $0 }
+            EmptyStateView(config: config) { prompt = $0 }
         }
     }
 
@@ -59,17 +83,8 @@ struct ChatView: View {
                 .accessibilityIdentifier("conversations")
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker("Theme", selection: $scheme) {
-                    Text("System").tag("system")
-                    Text("Light").tag("light")
-                    Text("Dark").tag("dark")
-                }
-            } label: {
-                Image(systemName: "moon")
-            }
-            .accessibilityLabel("Appearance")
-            .accessibilityIdentifier("appearance")
+            Button("Settings", systemImage: "gearshape") { showsSettings = true }
+                .accessibilityIdentifier("settings")
         }
     }
 
@@ -84,7 +99,7 @@ struct ChatView: View {
         let thread = conversation ?? newSavedConversation(titled: text)
         let asked = Message(role: .user, text: text)
         thread.messages.append(asked)
-        let history = thread.history(limit: AppConfig.historyLimit)
+        let history = thread.history(limit: config.historyLimit)
         let reply = Message(role: .assistant, text: "")
         reply.createdAt = asked.createdAt.addingTimeInterval(0.001)
         thread.messages.append(reply)
@@ -100,7 +115,7 @@ struct ChatView: View {
     }
 
     private func stream(into reply: Message, history: [Turn]) async {
-        switch Generators.current() {
+        switch generator() {
         case .failure(let error):
             reply.text = error.message
             reply.isError = true
@@ -152,15 +167,16 @@ struct ChatView: View {
 }
 
 /// The messages of one conversation, newest at the bottom, following new text as it streams in.
-struct ThreadView: View {
+struct ThreadView<CardBody: View>: View {
     let conversation: Conversation
+    let card: (CardPayload) -> CardBody
 
     var body: some View {
         let messages = conversation.sortedMessages
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 ForEach(messages) { message in
-                    MessageRow(message: message)
+                    MessageRow(message: message, card: card)
                         .id(message.id)
                 }
             }
@@ -175,18 +191,19 @@ struct ThreadView: View {
 
 /// Before the first message: what the app does, and example prompts to tap.
 struct EmptyStateView: View {
+    let config: ChatConfig
     let onExample: (String) -> Void
 
     var body: some View {
         VStack(spacing: 24) {
             ContentUnavailableView {
-                Label(AppConfig.emptyTitle, systemImage: AppConfig.emptyIcon)
+                Label(config.emptyTitle, systemImage: config.emptyIcon)
             } description: {
-                Text(AppConfig.emptyMessage)
+                Text(config.emptyMessage)
             }
             .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 10) {
-                ForEach(AppConfig.examples, id: \.self) { example in
+                ForEach(config.examples, id: \.self) { example in
                     Button(example) { onExample(example) }
                         .font(.subheadline)
                         .multilineTextAlignment(.center)

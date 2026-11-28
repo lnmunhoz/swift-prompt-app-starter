@@ -14,6 +14,14 @@ final class ChatFlowUITests: XCTestCase {
     }
 
     @MainActor
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-echo", "-in-memory", "-fake-speech"]
@@ -38,7 +46,7 @@ final class ChatFlowUITests: XCTestCase {
         let app = launch()
         button("example", in: app).tap()
         button("send", in: app).tap()
-        XCTAssertTrue(app.staticTexts["Echo note"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Dentist"].waitForExistence(timeout: 8))
         sleep(1)  // let the streamed text finish
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "reply-with-card"
@@ -61,9 +69,24 @@ final class ChatFlowUITests: XCTestCase {
         let app = launch()
         button("example", in: app).tap()
         button("send", in: app).tap()
-        XCTAssertTrue(app.staticTexts["Echo note"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Dentist"].waitForExistence(timeout: 8))
         button("conversations", in: app).tap()
         XCTAssertTrue(app.navigationBars["Conversations"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.cells.count, 1)
+    }
+
+    @MainActor
+    func testSettingsSendsATestMessage() {
+        let app = launch()
+        button("settings", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.secureTextFields["openRouterKey"].exists, "there's a field to paste the key")
+        button("sendTest", in: app).tap()
+        XCTAssertTrue(app.staticTexts["Echo: Say hello in five words."].waitForExistence(timeout: 5))
+        attach(app, "settings")
+        button("model", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Model"].waitForExistence(timeout: 3))
+        _ = button("modelRow", in: app).waitForExistence(timeout: 10)
+        attach(app, "model-picker")
     }
 }

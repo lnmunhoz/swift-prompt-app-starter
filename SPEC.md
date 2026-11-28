@@ -7,8 +7,8 @@ sample wording with your app's own.
 ## Chat screen
 
 **As you, I open the app and see what I can ask.**
-- With no conversation open, the title is `AppConfig.title`. The empty state shows
-  `AppConfig.emptyTitle`, `AppConfig.emptyMessage` and one glass button per example prompt.
+- With no conversation open, the title is `AppConfig.chat.title`. The empty state shows
+  its `emptyTitle`, `emptyMessage` and one glass button per example prompt.
 - Tapping an example puts its text in the box. It doesn't send it.
 
 **As you, I send a prompt and watch the answer arrive.**
@@ -26,14 +26,12 @@ sample wording with your app's own.
 
 **As you, I see what went wrong.**
 - When no model can answer, the reply says why, with a warning icon. Examples: "Turn on Apple
-  Intelligence in Settings to get answers." or "Claude didn't accept the API key."
+  Intelligence in Settings to get answers." or "Claude didn't accept the API key. Check
+  Config/Secrets.xcconfig."
 - Failed replies aren't sent to the model as part of the conversation's history.
 
 **As you, I start over.**
 - The composer's + opens a new, empty conversation. It's saved once I send its first message.
-
-**As you, I pick light or dark.**
-- The moon button opens a menu with System, Light and Dark. The choice is kept across launches.
 
 ## Mic
 
@@ -54,15 +52,63 @@ sample wording with your app's own.
 - Tapping one opens it. Swiping one deletes it.
 - "New Chat" opens a new, empty conversation.
 
+## Settings
+
+**As you, I open Settings.**
+- The gear button at the top right opens Settings as a sheet. Done closes it.
+
+**As you, I choose who answers.**
+- "Who answers" has two choices: Automatic and OpenRouter. Automatic is the default.
+- Automatic's footer says "Apple's on-device model when Apple Intelligence is on: free, private,
+  offline." OpenRouter's says "Any model on OpenRouter, with your key. OpenRouter bills your
+  account."
+- The choice takes effect on the next message I send, and is kept across launches.
+
+**As you, I paste my OpenRouter key.**
+- The OpenRouter section has a key field (hidden as I type) and a paste button. Its placeholder is
+  "API key (sk-or-…)", or "Set in Secrets.xcconfig" when the build has a key.
+- Pasting a key into an empty field switches "Who answers" to OpenRouter.
+- The key is saved in the Keychain on this device only, as soon as I paste or type it. The footer
+  says "The key stays in this iPhone's Keychain and is only sent to OpenRouter."
+- "Get a key at openrouter.ai" opens openrouter.ai/keys.
+- A key I paste is used instead of one from `Config/Secrets.xcconfig`. Clearing the field goes back
+  to the built-in one.
+
+**As you, I pick any OpenRouter model.**
+- The Model row shows the model's id, `openrouter/auto` by default. Tapping it opens OpenRouter's
+  whole catalog, by name, with each model's id under its name and a "Free" tag on free models.
+- The first row is "Auto (OpenRouter picks)". It hides while I search or filter.
+- I can search by name or id. "Free only" shows just the free models.
+- Tapping a model picks it, shows a checkmark next to it, and goes back to Settings. The choice is
+  kept across launches.
+- While the catalog loads, a spinner shows. Without the internet it says "No models" with a "Try
+  again" button.
+
+**As you, I check that it works before I chat.**
+- "Send a test message" asks whoever answers in chat to "Say hello in five words." Dots show while
+  it waits, then the answer, with the model's name above it.
+- If it fails, the error shows with a warning icon, the same words a failed chat reply would use.
+- Changing the key, the model or who answers clears the last test.
+
+**As you, I pick light or dark.**
+- The Appearance section has Theme: System, Light and Dark. The choice is kept across launches.
+
 ## Models
 
 **As you, I get an answer wherever I run the app.**
-- Apple's on-device model answers when Apple Intelligence is on. In the Simulator it uses the
+- When I picked OpenRouter in Settings, the OpenRouter model I picked answers, even when Apple's
+  model is there. Without a key, the reply says "Paste your OpenRouter API key in Settings first."
+- On Automatic, Apple's on-device model answers when Apple Intelligence is on. In the Simulator it uses the
   Mac's model, when the Mac has Apple Intelligence on.
 - If Apple's model fails before any words arrive, it tries once more. If that fails too, the reply
   says "The on-device model couldn't answer. Try again."
 - Both models are told the date, time and time zone, so "What day is today?" and "What time is
   it?" get the right answer.
 - Otherwise Claude answers, when a key or proxy is set in `Config/Secrets.xcconfig`.
+- Otherwise an OpenRouter model answers, when an OpenRouter key is set there or in Settings.
+- Every model sees the earlier messages of the conversation, up to `historyLimit`.
+- When a cloud model fails, the reply says why: "Claude didn't accept the API key. Check
+  Config/Secrets.xcconfig.", "Claude needs the internet. Check the connection." or "Claude couldn't
+  answer. Try again." (with OpenRouter's name for OpenRouter).
 - Otherwise, in DEBUG builds, the echo model answers "Echo: " plus my prompt, and makes a card when
   the prompt mentions a note. DEBUG builds show which model answered under each reply.
