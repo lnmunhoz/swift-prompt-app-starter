@@ -14,12 +14,17 @@ public struct ModelGenerator<Card: CardContent>: Generator {
     public var options: GenerationOptions
     /// The model's price, looked up after each reply to work out its cost. Nil for free models.
     public var price: (@Sendable () async -> TokenPrice?)?
+    /// What the provider said the reply cost, when it says (OpenRouter does, searches included).
+    /// Used instead of working it out from `price`.
+    public var reportedCost: ReportedCost?
 
     public init(
         name: String, label: String, model: any LanguageModel, instructions: String,
-        options: GenerationOptions = GenerationOptions(), price: (@Sendable () async -> TokenPrice?)? = nil
+        options: GenerationOptions = GenerationOptions(), price: (@Sendable () async -> TokenPrice?)? = nil,
+        reportedCost: ReportedCost? = nil
     ) {
         self.price = price
+        self.reportedCost = reportedCost
         self.name = name
         self.label = label
         self.model = model
@@ -34,6 +39,8 @@ public struct ModelGenerator<Card: CardContent>: Generator {
         let options = options
         let label = label
         let price = price
+        let reportedCost = reportedCost
+        reportedCost?.reset()
         let instructions = Generators.instructions(instructions)
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -51,7 +58,9 @@ public struct ModelGenerator<Card: CardContent>: Generator {
                             gotText = true
                             continuation.yield(.text(snapshot.content))
                         }
-                        if let price, let cost = await Self.cost(of: session.usage, price: price) {
+                        if let charged = reportedCost?.value {
+                            continuation.yield(.cost(charged))
+                        } else if let price, let cost = await Self.cost(of: session.usage, price: price) {
                             continuation.yield(.cost(cost))
                         }
                         return continuation.finish()

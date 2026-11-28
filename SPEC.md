@@ -46,8 +46,9 @@ sample wording with your app's own.
   chip, such as "$0.0012", or "Free" for a free model. Small amounts keep two significant digits.
 - Under the conversation's title, just the total: "$0.0024", or "$0.00" when every priced reply was
   free. (Lucas: "Instead of this text, just show the dollar amount.")
-- The cost is the tokens OpenRouter reports for the reply, every request included, at the model's
-  catalog prices. `openrouter/auto` has no fixed price, so its replies show no cost.
+- The cost is what OpenRouter says it charged for the reply, every request and web search
+  included. When a response doesn't say, it's worked out from the tokens at the model's catalog
+  prices, and `openrouter/auto` (no fixed price) then shows no cost.
 - Apple's on-device model is free and shows no cost.
 - The first message starts a conversation titled with that message, cut to 40 characters.
 
@@ -127,6 +128,23 @@ sample wording with your app's own.
   (Lucas: "favorite (star) my favorite models so they show on top always".)
 - While the catalog loads, a spinner shows. Without the internet it says "No models" with a "Try
   again" button.
+
+**As you, I let the model search the web.** (Lucas: "providers that have their own online search,
+can you enable that so I can like just toggle that on and off".)
+- The picker's first row is a "Search the web" switch, off by default and kept across launches. It
+  shows in Settings' picker, and in the chat's picker when OpenRouter answers. It hides while I
+  search the catalog.
+- On, the model searches the web when a question needs it, at most three times a reply, and
+  answers with what it found. OpenRouter runs the search: with the provider's own search (Google
+  for Gemini, OpenAI for GPT, Anthropic for Claude, xAI for Grok, Perplexity) when the provider
+  serving the model has one, otherwise with Exa.
+- The note under the switch says how the picked model searches: "Gemini 3.8 Flash searches with
+  Google's own search when a question needs it.", "DeepSeek Flash Latest has no search of its own,
+  so OpenRouter searches with Exa (about $0.007 a search).", or that it uses its provider's search
+  when OpenRouter sends it there and Exa elsewhere. Before that's known, and for Auto, it says
+  "The model searches when a question needs it." Searches cost extra, and the reply's cost
+  includes them.
+- Apple's on-device model and Claude from Secrets.xcconfig don't search.
 
 **As you, I check that it works before I chat.**
 - "Send a test message" asks whoever answers in chat to "Say hello in five words." Dots show while

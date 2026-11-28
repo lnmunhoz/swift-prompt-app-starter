@@ -13,6 +13,8 @@ struct ModelPicker: View {
     @AppStorage(ModelSettings.Saved.choice) private var choice = ModelChoice.automatic
     @AppStorage(ModelSettings.Saved.openRouterModel) private var selection = OpenRouterCatalog.auto.id
     @AppStorage(ModelSettings.Saved.favoriteModels) private var favoritesText = ""
+    @AppStorage(ModelSettings.Saved.webSearch) private var webSearch = false
+    @State private var searchSupport: SearchSupport?
     @State private var models: [OpenRouterModel] = []
     @State private var failure: String?
     @State private var query = ""
@@ -36,6 +38,18 @@ struct ModelPicker: View {
 
     var body: some View {
         List {
+            if !isFiltering, !showsOnDevice || choice == .openRouter {
+                Section {
+                    Toggle(isOn: $webSearch) {
+                        Label("Search the web", systemImage: "globe")
+                    }
+                    // The app's tint is the text colour: a white switch would hide its white knob.
+                    .tint(.green)
+                    .accessibilityIdentifier("webSearch")
+                } footer: {
+                    Text(webSearchNote)
+                }
+            }
             if !shownFavorites.isEmpty {
                 Section("Favorites") {
                     ForEach(shownFavorites) { catalogRow($0) }
@@ -78,6 +92,28 @@ struct ModelPicker: View {
             }
         }
         .task { await load() }
+        .task(id: selection) {
+            searchSupport = nil
+            searchSupport = await OpenRouterCatalog.searchSupport(of: selection)
+        }
+    }
+
+    /// How the picked model searches, and that searching costs extra.
+    private var webSearchNote: String {
+        let fee = "Each search costs a little extra; the reply's cost includes it."
+        let name = models.first { $0.id == selection }?.shortName ?? OpenRouterCatalog.shortName(ofID: selection)
+        guard let support = searchSupport else {
+            return "The model searches when a question needs it. \(fee)"
+        }
+        let providers = support.ownSearch.formatted(.list(type: .or))
+        if support.everywhere {
+            return "\(name) searches with \(providers)’s own search when a question needs it. \(fee)"
+        }
+        if support.ownSearch.isEmpty {
+            return "\(name) has no search of its own, so OpenRouter searches with Exa (about $0.007 a search)."
+        }
+        return "\(name) uses \(providers)’s own search when OpenRouter sends it there, and Exa (about $0.007 a "
+            + "search) elsewhere."
     }
 
     private func isPicked(_ id: String) -> Bool {

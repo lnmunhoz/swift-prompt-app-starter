@@ -12,6 +12,8 @@ public struct ModelSettings: Sendable, Equatable {
     public var openRouterKey = ""
     public var openRouterModel = "openrouter/auto"
     public var choice = ModelChoice.automatic
+    /// OpenRouter models may search the web (OpenRouter's web search tool).
+    public var webSearch = false
 
     public init() {}
 
@@ -112,8 +114,10 @@ public enum Generators {
         _ card: Card.Type, instructions: String, settings: ModelSettings
     ) -> ModelGenerator<Card> {
         let modelID = settings.openRouterModel
+        let cost = ReportedCost()
         let model = OpenAILanguageModel(
-            baseURL: URL(string: "https://openrouter.ai/api/v1/")!, apiKey: settings.openRouterKey, model: modelID)
+            baseURL: URL(string: "https://openrouter.ai/api/v1/")!, apiKey: settings.openRouterKey, model: modelID,
+            transport: OpenRouterTransport(webSearch: settings.webSearch, cost: cost))
         var options = GenerationOptions(maximumResponseTokens: 4096)
         // Token counts come back at the end of the stream, to work out what the reply cost.
         options[custom: OpenAILanguageModel.self] = .init(extraBody: [
@@ -123,7 +127,7 @@ public enum Generators {
             name: modelID, label: "OpenRouter", model: model,
             instructions: Self.instructions(
                 instructions, model: modelID == OpenRouterCatalog.auto.id ? nil : "\(modelID), through OpenRouter"),
-            options: options, price: { await OpenRouterCatalog.price(of: modelID) })
+            options: options, price: { await OpenRouterCatalog.price(of: modelID) }, reportedCost: cost)
     }
 
     /// Why Apple's model can't answer, in words for the person.

@@ -226,4 +226,27 @@ final class ChatFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove from favorites"].exists)
         attach(app, "Favorites")
     }
+
+    @MainActor
+    func testWebSearchTurnsOnFromThePicker() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-echo", "-in-memory", "-fake-speech", "-modelChoice", "openRouter", "-openRouterModel", "openai/gpt-5",
+        ]
+        app.launch()
+        send("hi", in: app)
+        let chip = button("model-chip", in: app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        chip.tap()
+        let toggle = app.switches["webSearch"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "OpenRouter shows the web search switch")
+        XCTAssertEqual(toggle.value as? String, "0", "off until turned on")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'OpenAI'")).firstMatch.waitForExistence(
+                timeout: 10),
+            "names the provider whose own search GPT-5 uses")
+        attach(app, "Web search on")
+    }
 }

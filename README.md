@@ -29,7 +29,8 @@
   [AnyLanguageModel](https://github.com/huggingface/AnyLanguageModel) talks to all of them through
   one API.
 - **A model picker.** A chip under each reply names the model that answered. Tap it to switch.
-  Search the catalog, filter to free models, and star favorites to keep them on top.
+  Search the catalog, filter to free models, and star favorites to keep them on top. A switch lets
+  the model search the web, with the provider's own search when it has one.
 - **What it cost.** Each OpenRouter reply shows its price, and the title shows the chat's total.
 - **Voice input.** Tap the mic and talk. Words appear in the box as you speak, and pauses don't
   stop it.

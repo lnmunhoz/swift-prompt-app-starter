@@ -31,12 +31,17 @@ let package = Package(
     ],
     dependencies: [
         // One API for Apple's on-device model, Claude, OpenAI-compatible servers (OpenRouter) and more.
-        .package(url: "https://github.com/huggingface/AnyLanguageModel", from: "1.4.1")
+        .package(url: "https://github.com/huggingface/AnyLanguageModel", from: "1.4.1"),
+        // Already one of AnyLanguageModel's; named here so Generation can wrap its HTTP transport.
+        .package(url: "https://github.com/apple/swift-http-types", from: "1.0.0"),
     ],
     targets: [
         .target(
             name: "Generation",
-            dependencies: [.product(name: "AnyLanguageModel", package: "AnyLanguageModel")],
+            dependencies: [
+                .product(name: "AnyLanguageModel", package: "AnyLanguageModel"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+            ],
             swiftSettings: offMain
         ),
         .target(name: "Persistence", dependencies: ["Generation"], swiftSettings: mainActor),

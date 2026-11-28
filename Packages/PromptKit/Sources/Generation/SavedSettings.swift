@@ -16,6 +16,8 @@ extension ModelSettings {
         public static let openRouterModel = "openRouterModel"
         /// The model ids starred in the picker, one per line, in the order they were starred.
         public static let favoriteModels = "favoriteModels"
+        /// OpenRouter models may search the web.
+        public static let webSearch = "webSearch"
 
         #if DEBUG
             /// UI tests (`-in-memory`) start from default settings and leave yours alone: what was
@@ -23,7 +25,7 @@ extension ModelSettings {
             /// Call it before anything reads the settings, as the app's `init` does.
             public static func setAsideForUITests(arguments: [String] = ProcessInfo.processInfo.arguments) {
                 let defaults = UserDefaults.standard
-                let keys = [choice, openRouterModel, favoriteModels, "scheme"]
+                let keys = [choice, openRouterModel, favoriteModels, webSearch, "scheme"]
                 let backupKey = "settingsBeforeUITests"
                 if let backup = defaults.dictionary(forKey: backupKey) {
                     for key in keys { defaults.set(backup[key], forKey: key) }
@@ -43,11 +45,14 @@ extension ModelSettings {
         fromBundle(bundle).overlaid(
             openRouterKey: KeyStore.openRouterKey,
             openRouterModel: defaults.string(forKey: Saved.openRouterModel),
-            choice: defaults.string(forKey: Saved.choice).flatMap(ModelChoice.init(rawValue:)))
+            choice: defaults.string(forKey: Saved.choice).flatMap(ModelChoice.init(rawValue:)),
+            webSearch: defaults.bool(forKey: Saved.webSearch))
     }
 
     /// These settings with the saved values on top. Empty or missing values keep what's there.
-    public func overlaid(openRouterKey: String?, openRouterModel: String?, choice: ModelChoice?) -> ModelSettings {
+    public func overlaid(
+        openRouterKey: String?, openRouterModel: String?, choice: ModelChoice?, webSearch: Bool = false
+    ) -> ModelSettings {
         var settings = self
         if let key = openRouterKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
             settings.openRouterKey = key
@@ -56,6 +61,7 @@ extension ModelSettings {
             settings.openRouterModel = model
         }
         if let choice { settings.choice = choice }
+        if webSearch { settings.webSearch = true }
         return settings
     }
 }

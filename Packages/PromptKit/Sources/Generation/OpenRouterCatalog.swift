@@ -117,6 +117,19 @@ public struct TokenUsage: Equatable, Sendable {
     }
 }
 
+/// Which providers serving a model search the web with their own engine.
+public struct SearchSupport: Equatable, Sendable {
+    /// Their names, such as "Google" or "OpenAI". Empty when none do.
+    public var ownSearch: [String]
+    /// Every provider serving it does, so a search never falls back to Exa.
+    public var everywhere: Bool
+
+    public init(ownSearch: [String], everywhere: Bool) {
+        self.ownSearch = ownSearch
+        self.everywhere = everywhere
+    }
+}
+
 /// The models OpenRouter offers. The list is public: it needs no key.
 public enum OpenRouterCatalog {
     /// Lets OpenRouter pick a model for each message.
@@ -153,6 +166,30 @@ public enum OpenRouterCatalog {
             loading = task
             return await task.value
         }
+    }
+
+    /// Where a model's web search runs: the providers serving it that have their own search engine
+    /// (Google for Gemini, OpenAI for GPT). On the others OpenRouter searches with Exa. Nil when the
+    /// list doesn't load, and for Auto, whose model changes per message.
+    public static func searchSupport(of id: String, session: URLSession = .shared) async -> SearchSupport? {
+        guard id != auto.id, let url = URL(string: "https://openrouter.ai/api/v1/models/\(id)/endpoints"),
+            let (data, response) = try? await session.data(from: url),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return searchSupport(in: data)
+    }
+
+    /// The search support in a `/models/{id}/endpoints` response.
+    static func searchSupport(in data: Data) -> SearchSupport? {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            let endpoints = (object["data"] as? [String: Any])?["endpoints"] as? [[String: Any]]
+        else { return nil }
+        let searching = endpoints.filter { ($0["native_tools"] as? [String: Any])?["openrouter:web_search"] != nil }
+        var own: [String] = []
+        for name in searching.compactMap({ $0["provider_name"] as? String }) where !own.contains(name) {
+            own.append(name)
+        }
+        return SearchSupport(ownSearch: own, everywhere: !endpoints.isEmpty && searching.count == endpoints.count)
     }
 
     public static func fetch(session: URLSession = .shared) async throws -> [OpenRouterModel] {
