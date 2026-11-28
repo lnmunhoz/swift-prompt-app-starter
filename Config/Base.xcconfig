@@ -1,0 +1,18 @@
+// Settings every build reads. `make rename` changes the name and bundle ID here.
+// Your own values (team, bundle prefix, Claude key) go in the git-ignored Local.xcconfig and
+// Secrets.xcconfig below; never put them in this file, it's public.
+
+APP_DISPLAY_NAME = Prompt App
+APP_BUNDLE_PREFIX = com.example
+APP_BUNDLE_NAME = promptapp
+APP_BUNDLE_ID = $(APP_BUNDLE_PREFIX).$(APP_BUNDLE_NAME)
+
+DEVELOPMENT_TEAM =
+
+// Claude (optional). Set these in Secrets.xcconfig, see Secrets.xcconfig.example.
+CLAUDE_API_KEY =
+CLAUDE_PROXY_URL =
+CLAUDE_MODEL = claude-opus-5-5
+
+#include? "Local.xcconfig"
+#include? "Secrets.xcconfig"

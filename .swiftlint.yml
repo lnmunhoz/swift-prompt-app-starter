@@ -1,0 +1,25 @@
+# A short rule set: SwiftLint's defaults minus what swift-format already owns, plus a few
+# opt-ins that catch real bugs. swift-format does the formatting.
+included:
+  - PromptApp
+  - PromptAppTests
+  - PromptAppUITests
+disabled_rules:
+  - line_length        # swift-format
+  - trailing_comma     # swift-format
+  - opening_brace      # swift-format
+  - todo
+  - force_unwrapping
+opt_in_rules:
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - fatal_error_message
+  - unowned_variable_capture
+  - weak_delegate
+identifier_name:
+  excluded: [id, on, to]
+type_body_length: 300
+file_length: 500
+function_body_length: 60

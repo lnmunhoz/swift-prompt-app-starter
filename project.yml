@@ -1,0 +1,88 @@
+# The Xcode project is generated from this file: run `make generate` (or any make target).
+# Never edit PromptApp.xcodeproj by hand; it's git-ignored.
+# The app's name and bundle ID live in Config/Base.xcconfig (`make rename` changes them).
+name: PromptApp
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  PromptApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: PromptApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        PRODUCT_NAME: PromptApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: PromptApp/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSMicrophoneUsageDescription: Lets you speak a prompt instead of typing it.
+        NSSpeechRecognitionUsageDescription: Turns what you say into text in the box.
+        # Read by ClaudeConfig. Empty unless Config/Secrets.xcconfig sets them.
+        ClaudeAPIKey: $(CLAUDE_API_KEY)
+        ClaudeProxyURL: $(CLAUDE_PROXY_URL)
+        ClaudeModel: $(CLAUDE_MODEL)
+  PromptAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PromptAppTests
+    dependencies:
+      - target: PromptApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PromptApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PromptApp
+        BUNDLE_LOADER: $(TEST_HOST)
+  PromptAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PromptAppUITests
+    dependencies:
+      - target: PromptApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        TEST_TARGET_NAME: PromptApp
+        # XCTestCase isn't main-actor isolated; each test is marked @MainActor instead.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+schemes:
+  PromptApp:
+    build:
+      targets:
+        PromptApp: all
+    test:
+      targets:
+        - PromptAppTests
+        - PromptAppUITests
