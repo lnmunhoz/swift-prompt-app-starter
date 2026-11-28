@@ -15,7 +15,8 @@ sample wording with your app's own.
 - Send is enabled once the box has text. Return on the keyboard also sends.
 - My message appears in a bubble on the right, and the box clears.
 - The reply appears on the left. Three breathing dots show until the first words arrive, then the
-  text fills in as the model writes it.
+  text fills in as the model writes it. New words fade in, sweeping left to right, and never lag
+  more than a moment behind the model.
 - Sending scrolls the thread to the bottom, so my message and the reply's dots are always in view
   above the composer, even in a long thread and with the keyboard up.
 - While the reply streams, the thread follows the newest words as long as I'm at the bottom. If I
@@ -24,7 +25,16 @@ sample wording with your app's own.
   newest message, and the button goes away.
 - While a reply is streaming, send turns into a stop button. Stop ends the reply: the words so far
   stay, and a reply stopped before any words disappears. Send comes back.
-- I can select and copy the text of any message, mine or a reply.
+- I can select and copy my messages. Long-pressing a reply shows Copy.
+
+**As you, I see what a chat cost.**
+- When the model is priced (an OpenRouter model), each reply shows what it cost under it, such as
+  "$0.0012", or "Free" for a free model. Small amounts keep two significant digits.
+- Under the conversation's title, the total so far: "$0.0024 so far", or "No cost so far" when every
+  priced reply was free.
+- The cost is the tokens OpenRouter reports for the reply, every request included, at the model's
+  catalog prices. `openrouter/auto` has no fixed price, so its replies show no cost.
+- Apple's on-device model is free and shows no cost.
 - The first message starts a conversation titled with that message, cut to 40 characters.
 
 **As you, I ask for a card and get one.**
@@ -58,7 +68,7 @@ sample wording with your app's own.
 
 **As you, I go back to an earlier conversation.**
 - The list button at the top left opens every conversation, newest first, with how long ago each
-  was last used.
+  was last used and, when it cost something, the total ("· $0.0024").
 - Tapping one opens it. Swiping one deletes it.
 - "New Chat" opens a new, empty conversation.
 
@@ -88,6 +98,7 @@ sample wording with your app's own.
 - The Model row shows the model's id, `openrouter/auto` by default. Tapping it opens OpenRouter's
   whole catalog, by name, with each model's id under its name and a "Free" tag on free models.
 - The first row is "Auto (OpenRouter picks)". It hides while I search or filter.
+- Paid models show their price under the id: "$3 in, $15 out per 1M tokens".
 - I can search by name or id. "Free only" shows just the free models.
 - Tapping a model picks it, shows a checkmark next to it, and goes back to Settings. The choice is
   kept across launches.

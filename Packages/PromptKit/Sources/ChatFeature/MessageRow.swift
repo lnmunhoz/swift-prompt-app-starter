@@ -10,6 +10,8 @@ struct MessageRow<CardBody: View>: View {
     let message: Message
     let card: (CardPayload) -> CardBody
     var onRetry: (() -> Void)?
+    /// This reply is streaming in now: its first words fade in too.
+    var isLive = false
 
     var body: some View {
         switch message.role {
@@ -37,23 +39,37 @@ struct MessageRow<CardBody: View>: View {
                 } else if message.text.isEmpty && message.card == nil {
                     TypingDots()
                 } else if !message.text.isEmpty {
-                    Text(Self.markdown(message.text))
-                        .textSelection(.enabled)
+                    // Long press to copy. Text selection would draw the text itself and skip the fade.
+                    FadingText(Self.markdown(message.text), fadesInFirstText: isLive)
+                        .contextMenu {
+                            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
+                        }
                         .accessibilityIdentifier("reply")
                 }
                 if let payload = message.card {
                     card(payload)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
-                #if DEBUG
-                    if !message.source.isEmpty {
-                        Text(message.source).font(.caption2).foregroundStyle(.tertiary)
-                    }
-                #endif
+                if !footer.isEmpty {
+                    Text(footer)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityIdentifier("reply-footer")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(.smooth(duration: 0.3), value: message.card)
         }
+    }
+
+    /// Under a reply: what it cost, and in DEBUG builds which model answered.
+    private var footer: String {
+        var parts: [String] = []
+        #if DEBUG
+            if !message.source.isEmpty { parts.append(message.source) }
+        #endif
+        if let cost = message.cost { parts.append(CostText.dollars(cost)) }
+        return parts.joined(separator: " · ")
     }
 
     /// Bold, italics, code and links from the model's Markdown; anything else as typed.

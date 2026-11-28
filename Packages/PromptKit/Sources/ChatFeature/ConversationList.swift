@@ -25,9 +25,14 @@ struct ConversationList: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(conversation.title).font(.body).lineLimit(1)
-                                    Text(conversation.updatedAt, format: .relative(presentation: .named))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                    HStack(spacing: 4) {
+                                        Text(conversation.updatedAt, format: .relative(presentation: .named))
+                                        if let cost = conversation.totalCost, cost > 0 {
+                                            Text("· \(CostText.dollars(cost))")
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 }
                             }
                             .foregroundStyle(.primary)

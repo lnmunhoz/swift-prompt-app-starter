@@ -19,6 +19,12 @@ public final class Conversation {
         messages.sorted { $0.createdAt < $1.createdAt }
     }
 
+    /// What the priced replies cost together, in US dollars. Nil when none was priced.
+    public var totalCost: Double? {
+        let costs = messages.compactMap(\.cost)
+        return costs.isEmpty ? nil : costs.reduce(0, +)
+    }
+
     /// The last messages as the model sees them, oldest first. Errors and empty replies are left out.
     public func history(limit: Int) -> [Turn] {
         let turns = sortedMessages.compactMap { message -> Turn? in
@@ -43,6 +49,8 @@ public final class Message {
     public var isError: Bool = false
     /// Which generator answered, for DEBUG builds.
     public var source: String = ""
+    /// What this reply cost in US dollars, when the model is priced (OpenRouter).
+    public var cost: Double?
     public var createdAt: Date = Date.now
     public var conversation: Conversation?
 

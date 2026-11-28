@@ -50,7 +50,9 @@ public enum Generators {
     ) -> Result<any Generator, GeneratorError> {
         #if DEBUG
             if arguments.contains("-no-model") { return .failure(GeneratorError(message: "No model in this test.")) }
-            if arguments.contains("-echo") { return .success(EchoGenerator<Card>()) }
+            if arguments.contains("-echo") {
+                return .success(EchoGenerator<Card>(cost: arguments.contains("-echo-cost") ? 0.0012 : nil))
+            }
         #endif
         if settings.choice == .openRouter {
             guard settings.hasOpenRouter else {
@@ -97,12 +99,17 @@ public enum Generators {
     public static func openRouter<Card: CardContent>(
         _ card: Card.Type, instructions: String, settings: ModelSettings
     ) -> ModelGenerator<Card> {
+        let modelID = settings.openRouterModel
         let model = OpenAILanguageModel(
-            baseURL: URL(string: "https://openrouter.ai/api/v1/")!,
-            apiKey: settings.openRouterKey, model: settings.openRouterModel)
+            baseURL: URL(string: "https://openrouter.ai/api/v1/")!, apiKey: settings.openRouterKey, model: modelID)
+        var options = GenerationOptions(maximumResponseTokens: 4096)
+        // Token counts come back at the end of the stream, to work out what the reply cost.
+        options[custom: OpenAILanguageModel.self] = .init(extraBody: [
+            "stream_options": .object(["include_usage": .bool(true)])
+        ])
         return ModelGenerator(
-            name: "OpenRouter (\(settings.openRouterModel))", label: "OpenRouter", model: model,
-            instructions: instructions, options: GenerationOptions(maximumResponseTokens: 4096))
+            name: "OpenRouter (\(modelID))", label: "OpenRouter", model: model, instructions: instructions,
+            options: options, price: { await OpenRouterCatalog.price(of: modelID) })
     }
 
     /// Why Apple's model can't answer, in words for the person.

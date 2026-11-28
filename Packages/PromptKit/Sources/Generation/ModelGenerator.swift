@@ -12,11 +12,14 @@ public struct ModelGenerator<Card: CardContent>: Generator {
     /// The app's instructions. The date and time are added on each reply.
     public let instructions: String
     public var options: GenerationOptions
+    /// The model's price, looked up after each reply to work out its cost. Nil for free models.
+    public var price: (@Sendable () async -> TokenPrice?)?
 
     public init(
         name: String, label: String, model: any LanguageModel, instructions: String,
-        options: GenerationOptions = GenerationOptions()
+        options: GenerationOptions = GenerationOptions(), price: (@Sendable () async -> TokenPrice?)? = nil
     ) {
+        self.price = price
         self.name = name
         self.label = label
         self.model = model
@@ -30,6 +33,7 @@ public struct ModelGenerator<Card: CardContent>: Generator {
         let model = model
         let options = options
         let label = label
+        let price = price
         let instructions = Generators.instructions(instructions)
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -47,6 +51,9 @@ public struct ModelGenerator<Card: CardContent>: Generator {
                             gotText = true
                             continuation.yield(.text(snapshot.content))
                         }
+                        if let price, let cost = await Self.cost(of: session.usage, price: price) {
+                            continuation.yield(.cost(cost))
+                        }
                         return continuation.finish()
                     } catch is CancellationError {
                         return continuation.finish(throwing: CancellationError())
@@ -59,6 +66,16 @@ public struct ModelGenerator<Card: CardContent>: Generator {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// What the session's tokens cost, every request of the reply included. Nil when the provider
+    /// reported no tokens or the price isn't known.
+    static func cost(of usage: LanguageModelSession.Usage, price: () async -> TokenPrice?) async -> Double? {
+        guard usage.totalTokenCount > 0, let price = await price() else { return nil }
+        let tokens = TokenUsage(
+            input: usage.input.totalTokenCount, cachedInput: usage.input.cachedTokenCount,
+            output: usage.output.totalTokenCount)
+        return tokens.cost(at: price)
     }
 
     /// The instructions, with the card tool, then the earlier turns.

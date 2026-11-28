@@ -164,4 +164,19 @@ final class ChatFlowUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts.matching(identifier: "reply-error").count, 1, "the failed reply was replaced")
         XCTAssertEqual(app.staticTexts.matching(identifier: "user-message").count, 1, "the question wasn't sent twice")
     }
+
+    @MainActor
+    func testChatShowsWhatItCost() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-echo", "-echo-cost", "-in-memory", "-fake-speech"]
+        app.launch()
+        send("first", in: app)
+        XCTAssertTrue(app.staticTexts["Echo: first"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Echo (DEBUG) · $0.0012"].waitForExistence(timeout: 3), "each reply shows its cost")
+        XCTAssertTrue(button("send", in: app).waitForExistence(timeout: 5))
+        send("second", in: app)
+        XCTAssertTrue(app.staticTexts["$0.0024 so far"].waitForExistence(timeout: 8), "the title adds them up")
+        button("conversations", in: app).tap()
+        XCTAssertTrue(app.staticTexts["· $0.0024"].waitForExistence(timeout: 3), "and so does the list")
+    }
 }

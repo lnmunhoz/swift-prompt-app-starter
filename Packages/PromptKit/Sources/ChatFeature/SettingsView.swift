@@ -229,6 +229,11 @@ private struct ModelRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.name).foregroundStyle(.primary)
                 Text(model.id).font(.caption).foregroundStyle(.secondary)
+                if let price = model.price, !price.isFree {
+                    Text(CostText.perMillion(input: price.input, output: price.output))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
             Spacer()
             if model.isFree {

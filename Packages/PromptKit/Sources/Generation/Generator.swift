@@ -20,6 +20,8 @@ public enum ReplyEvent: Sendable, Equatable {
     case text(String)
     /// The model made a card.
     case card(CardPayload)
+    /// What the reply cost in US dollars, when the model is priced (OpenRouter). Comes last.
+    case cost(Double)
 }
 
 /// Anything that can answer a conversation. `ModelGenerator` covers every model AnyLanguageModel

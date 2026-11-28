@@ -58,7 +58,7 @@ public struct Composer: View {
                             if text.isEmpty {
                                 Text("Listening…").foregroundStyle(.secondary)
                             } else {
-                                HeardText(text: text)
+                                FadingText(AttributedString(text), fade: 0.35, stagger: 0.022, maxSweep: 1)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,63 +174,5 @@ public struct Pressable: ButtonStyle {
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(.smooth(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-/// The words heard so far. Each new letter fades in over `fade`, a beat after the one before it, so
-/// words sweep in left to right however the recogniser delivers them (often one word at a time).
-/// What was already there when listening began shows at once.
-private struct HeardText: View {
-    let text: String
-    /// When each character starts to appear.
-    @State private var births: [Date] = []
-
-    static let fade = 0.35
-    static let stagger = 0.022
-
-    var body: some View {
-        TimelineView(.animation) { timeline in
-            Text(text)
-                .textRenderer(FadeInRenderer(births: births, now: timeline.date, fade: Self.fade))
-        }
-        .onAppear { births = Array(repeating: .distantPast, count: text.count) }
-        .onChange(of: text) { _, new in
-            let count = new.count
-            if count <= births.count {
-                // A revision ("ten" → "10") or a shorter guess: letters already there stay visible.
-                births.removeLast(births.count - count)
-                return
-            }
-            // New letters queue up behind any still fading in, one stagger apart.
-            var next = max(Date.now, (births.last ?? .distantPast).addingTimeInterval(Self.stagger))
-            for _ in births.count..<count {
-                births.append(next)
-                next = next.addingTimeInterval(Self.stagger)
-            }
-        }
-    }
-}
-
-/// Draws each glyph with an opacity from how long ago its character was born: 0 → 1 over `fade`.
-private struct FadeInRenderer: TextRenderer {
-    let births: [Date]
-    let now: Date
-    let fade: Double
-
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        var index = 0
-        for line in layout {
-            for run in line {
-                for glyph in run {
-                    var ctx = context
-                    if let birth = births.isEmpty ? nil : births[min(index, births.count - 1)] {
-                        let progress = min(1, max(0, now.timeIntervalSince(birth) / fade))
-                        ctx.opacity = progress * progress * (3 - 2 * progress)  // smoothstep
-                    }
-                    ctx.draw(glyph)
-                    index += 1
-                }
-            }
-        }
     }
 }

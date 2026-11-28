@@ -41,6 +41,7 @@ public struct ChatView<CardBody: View>: View {
         NavigationStack {
             content
                 .navigationTitle(conversation?.title ?? config.title)
+                .navigationSubtitle(conversation?.totalCost.map(CostText.total) ?? "")
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
                 .safeAreaInset(edge: .bottom) {
@@ -74,7 +75,7 @@ public struct ChatView<CardBody: View>: View {
 
     @ViewBuilder private var content: some View {
         if let conversation, !conversation.messages.isEmpty {
-            ThreadView(conversation: conversation, card: card, onRetry: retry)
+            ThreadView(conversation: conversation, isReplying: isReplying, card: card, onRetry: retry)
                 .id(conversation.id)
         } else {
             EmptyStateView(config: config) { prompt = $0 }
@@ -152,6 +153,7 @@ public struct ChatView<CardBody: View>: View {
                     switch event {
                     case .text(let text): reply.text = text
                     case .card(let card): reply.card = card
+                    case .cost(let cost): reply.cost = cost
                     }
                 }
                 if Task.isCancelled { return }
@@ -200,6 +202,7 @@ public struct ChatView<CardBody: View>: View {
 /// from the bottom, a button jumps back down.
 struct ThreadView<CardBody: View>: View {
     let conversation: Conversation
+    let isReplying: Bool
     let card: (CardPayload) -> CardBody
     /// Asks again after the last reply failed.
     let onRetry: () -> Void
@@ -215,7 +218,8 @@ struct ThreadView<CardBody: View>: View {
                     ForEach(messages) { message in
                         MessageRow(
                             message: message, card: card,
-                            onRetry: message.id == last?.id && message.isError ? onRetry : nil
+                            onRetry: message.id == last?.id && message.isError ? onRetry : nil,
+                            isLive: message.id == last?.id && isReplying
                         )
                         .id(message.id)
                     }

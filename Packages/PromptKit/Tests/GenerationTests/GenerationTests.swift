@@ -152,12 +152,23 @@ struct SavedSettingsTests {
             {"data": [
               {"id": "z/paid", "name": "Zeta", "pricing": {"prompt": "0.000003", "completion": "0.000015"}},
               {"id": "a/free:free", "name": "Alpha (free)", "pricing": {"prompt": "0", "completion": "0"}},
-              {"id": "m/no-name"}
+              {"id": "m/no-name"},
+              {"id": "openrouter/auto", "name": "Auto", "pricing": {"prompt": "-1", "completion": "-1"}}
             ]}
             """
         let models = try OpenRouterCatalog.decode(Data(json.utf8))
-        #expect(models.map(\.id) == ["a/free:free", "m/no-name", "z/paid"])
-        #expect(models.map(\.isFree) == [true, false, false])
+        #expect(models.map(\.id) == ["a/free:free", "openrouter/auto", "m/no-name", "z/paid"])
+        #expect(models.map(\.isFree) == [true, false, false, false])
+        #expect(models[3].price == TokenPrice(input: 0.000003, output: 0.000015))
+        #expect(models[1].price == nil, "auto's price depends on the model it picks")
+    }
+
+    @Test func replyCostCountsCachedInputAtItsOwnPrice() {
+        let price = TokenPrice(input: 0.000003, output: 0.000015, cachedInput: 0.0000003)
+        let usage = TokenUsage(input: 1_000, cachedInput: 400, output: 200)
+        // 600 × $3/M + 400 × $0.30/M + 200 × $15/M
+        #expect(abs(usage.cost(at: price) - 0.00492) < 1e-12)
+        #expect(TokenUsage(input: 10, output: 10).cost(at: TokenPrice(input: 0, output: 0)) == 0)
     }
 }
 

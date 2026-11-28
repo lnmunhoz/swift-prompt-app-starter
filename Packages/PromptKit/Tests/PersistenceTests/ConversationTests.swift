@@ -35,6 +35,17 @@ struct ConversationTests {
         #expect(history[1].text.contains("[Showed a note: This]"))
     }
 
+    @Test func totalCostAddsUpThePricedReplies() {
+        let conversation = Conversation(title: "T")
+        #expect(conversation.totalCost == nil)
+        for cost in [0.001, nil, 0.0025] {
+            let reply = Message(role: .assistant, text: "Hi")
+            reply.cost = cost
+            conversation.messages.append(reply)
+        }
+        #expect(abs((conversation.totalCost ?? 0) - 0.0035) < 1e-12)
+    }
+
     @Test func cardSurvivesTheRoundTrip() {
         let message = Message(role: .assistant, text: "")
         message.card = CardPayload(TestCard.example)

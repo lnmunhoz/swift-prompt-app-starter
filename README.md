@@ -8,7 +8,8 @@ app defines.
 - Apple's on-device model (Foundation Models) answers by default. It's free, private and works
   offline.
 - Paste an OpenRouter key in Settings to chat with any model in OpenRouter's catalog, and send a
-  test message to check it works. Claude answers too, with a key set at build time.
+  test message to check it works. Each reply shows what it cost, and each chat its total. Claude
+  answers too, with a key set at build time.
   [AnyLanguageModel](https://github.com/huggingface/AnyLanguageModel) talks to all of them through
   one API.
 - In DEBUG builds a fake "echo" model answers when neither is available, so the Simulator always
