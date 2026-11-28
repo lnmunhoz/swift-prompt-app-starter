@@ -22,7 +22,7 @@ nonisolated struct Card: Codable, Equatable, Sendable {
     /// The tool the model calls to make a card.
     static let toolName = "makeNote"
     static let toolDescription =
-        "Shows the person a note card. Use it when they ask you to write, save or make a note."
+        "Saves a note and shows it as a card. Use it only when the message asks to write, save, note or make a note. Never use it to answer a question."
 
     /// The same fields as JSON Schema, for Claude's tool definition.
     static let jsonSchema = """

@@ -102,6 +102,6 @@ nonisolated struct MakeCardTool: Tool {
 
     func call(arguments: Card) async throws -> String {
         onCard(arguments)
-        return "The \(Card.kindName) is now on the person's screen. Reply with one short sentence."
+        return "Saved. Tell them in a few words, speaking to them as you, for example: Saved your \(Card.kindName)."
     }
 }
