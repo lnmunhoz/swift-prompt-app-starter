@@ -14,9 +14,9 @@ enum CostText {
         amount == 0 ? 0.0.formatted(.currency(code: "USD")) : dollars(amount)
     }
 
-    /// A model's price in the picker, per million tokens: "$3 in, $15 out per 1M tokens".
+    /// A model's price in the picker, per million tokens: "$3 in, $15 out per 1M".
     static func perMillion(input: Double, output: Double) -> String {
         let style = FloatingPointFormatStyle<Double>.Currency(code: "USD").precision(.significantDigits(1...3))
-        return "\((input * 1_000_000).formatted(style)) in, \((output * 1_000_000).formatted(style)) out per 1M tokens"
+        return "\((input * 1_000_000).formatted(style)) in, \((output * 1_000_000).formatted(style)) out per 1M"
     }
 }

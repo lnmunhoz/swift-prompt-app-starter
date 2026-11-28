@@ -112,12 +112,19 @@ sample wording with your app's own.
 - The Model row shows the model's id, `openrouter/auto` by default. Tapping it opens OpenRouter's
   whole catalog, by name. Each row has a tile with the maker's first letter, the model's short
   name, a "Free" tag on free models, and under it the maker and, for paid models, the price:
-  "Google · $0.3 in, $2.5 out per 1M tokens".
+  "Google · $0.3 in, $2.5 out per 1M".
 - The first row is "Auto" ("OpenRouter picks a model for each message"). It hides while I search or
   filter.
-- I can search by name or id. "Free only" shows just the free models.
+- I can search by name or id. Every word I type has to appear, in any order, and how I type it
+  doesn't matter: "gemini 3.8", "Gemini3.8", "gemini-3.8" and "3,8 gemini" all find "Gemini 3.8
+  Flash". Autocorrect is off in the search field. "Free only" shows just the free models.
 - Tapping a model picks it, switches "Who answers" to OpenRouter, shows a checkmark next to it, and
   goes back to Settings. The choice is kept across launches.
+- Each catalog model has a star on the right. Tapping it (or swiping the row right) stars the model:
+  it moves to a "Favorites" section at the top, above everything else, in the order I starred
+  them. Tapping the filled star unstars it. Favorites are kept across launches, and search and
+  "Free only" filter them too. The picker opened from the chat has the same stars.
+  (Lucas: "favorite (star) my favorite models so they show on top always".)
 - While the catalog loads, a spinner shows. Without the internet it says "No models" with a "Try
   again" button.
 

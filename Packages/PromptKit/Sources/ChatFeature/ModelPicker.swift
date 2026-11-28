@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Who answers: OpenRouter's whole catalog, searchable, with free models tagged, and from the chat
 /// also Apple's on-device model. Picking a model saves it and switches the chat to OpenRouter.
+/// Starred models show first, in their own section.
 struct ModelPicker: View {
     /// Adds the on-device choice on top. The Settings screen has its own switch for that.
     var showsOnDevice = false
@@ -11,29 +12,39 @@ struct ModelPicker: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ModelSettings.Saved.choice) private var choice = ModelChoice.automatic
     @AppStorage(ModelSettings.Saved.openRouterModel) private var selection = OpenRouterCatalog.auto.id
+    @AppStorage(ModelSettings.Saved.favoriteModels) private var favoritesText = ""
     @State private var models: [OpenRouterModel] = []
     @State private var failure: String?
     @State private var query = ""
     @State private var freeOnly = false
 
-    private var isFiltering: Bool { !query.isEmpty || freeOnly }
+    private var isFiltering: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty || freeOnly }
 
     private var shown: [OpenRouterModel] {
-        models.filter { model in
-            (!freeOnly || model.isFree)
-                && (query.isEmpty || model.name.localizedCaseInsensitiveContains(query)
-                    || model.id.localizedCaseInsensitiveContains(query))
-        }
+        models.filter { (!freeOnly || $0.isFree) && $0.matches(query) }
+    }
+
+    private var favorites: [String] { favoritesText.split(separator: "\n").map(String.init) }
+
+    /// Starred models that pass the search and filter, in the order they were starred.
+    private var shownFavorites: [OpenRouterModel] {
+        let byID = Dictionary(shown.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return favorites.compactMap { byID[$0] }
     }
 
     private var hasKey: Bool { !KeyStore.openRouterKey.isEmpty || ModelSettings.fromBundle().hasOpenRouter }
 
     var body: some View {
         List {
+            if !shownFavorites.isEmpty {
+                Section("Favorites") {
+                    ForEach(shownFavorites) { catalogRow($0) }
+                }
+            }
             if showsOnDevice, !isFiltering {
                 Section("On this iPhone") {
                     row(
-                        title: "Automatic", detail: "Apple's on-device model. Free and private.",
+                        title: "Automatic", detail: "Apple's on-device model. Free.",
                         icon: .symbol("iphone"), isSelected: choice == .automatic
                     ) { choice = .automatic }
                 }
@@ -45,20 +56,19 @@ struct ModelPicker: View {
                         icon: .symbol("wand.and.stars"), isSelected: isPicked(OpenRouterCatalog.auto.id)
                     ) { pick(OpenRouterCatalog.auto.id) }
                 }
-                ForEach(shown) { model in
-                    row(
-                        title: model.shortName, detail: detail(of: model), icon: .letter(model.maker ?? model.name),
-                        isFree: model.isFree, isSelected: isPicked(model.id)
-                    ) { pick(model.id) }
-                }
+                ForEach(shown.filter { !favorites.contains($0.id) }) { catalogRow($0) }
             } header: {
                 Text("OpenRouter")
             } footer: {
                 if !hasKey { Text("Paste your OpenRouter key in Settings to use these.") }
             }
         }
+        .animation(.smooth(duration: 0.25), value: favoritesText)
         .overlay { emptyState }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search models")
+        // Model names aren't words: autocorrect would turn "gpt" into "got".
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Model")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -79,23 +89,60 @@ struct ModelPicker: View {
         choice = .openRouter
     }
 
+    private func toggleFavorite(_ id: String) {
+        var starred = favorites
+        if let index = starred.firstIndex(of: id) { starred.remove(at: index) } else { starred.append(id) }
+        favoritesText = starred.joined(separator: "\n")
+    }
+
+    private func catalogRow(_ model: OpenRouterModel) -> some View {
+        row(
+            title: model.shortName, detail: detail(of: model), icon: .letter(model.maker ?? model.name),
+            isFree: model.isFree, isSelected: isPicked(model.id), isStarred: favorites.contains(model.id),
+            onStar: { toggleFavorite(model.id) }, action: { pick(model.id) })
+    }
+
     private func detail(of model: OpenRouterModel) -> String {
         let price = model.price.flatMap { $0.isFree ? nil : CostText.perMillion(input: $0.input, output: $0.output) }
         return [model.maker, price].compactMap(\.self).joined(separator: " · ")
     }
 
+    /// A row that picks its model. Catalog rows also have a star, a separate tap target on the
+    /// right, and a swipe to star or unstar.
     private func row(
         title: String, detail: String, icon: ModelIcon, isFree: Bool = false, isSelected: Bool,
-        action: @escaping () -> Void
+        isStarred: Bool = false, onStar: (() -> Void)? = nil, action: @escaping () -> Void
     ) -> some View {
-        Button {
-            action()
-            dismiss()
-        } label: {
-            ModelRow(title: title, detail: detail, icon: icon, isFree: isFree, isSelected: isSelected)
+        HStack(spacing: 4) {
+            Button {
+                action()
+                dismiss()
+            } label: {
+                ModelRow(title: title, detail: detail, icon: icon, isFree: isFree, isSelected: isSelected)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("modelRow")
+            if let onStar {
+                Button(
+                    isStarred ? "Remove from favorites" : "Add to favorites", systemImage: isStarred ? "star.fill" : "star",
+                    action: onStar
+                )
+                .labelStyle(.iconOnly)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(isStarred ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .frame(width: 32, height: 34)
+                .contentShape(.rect)
+                .buttonStyle(.borderless)
+                .sensoryFeedback(.selection, trigger: isStarred)
+                .accessibilityIdentifier("star")
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("modelRow")
+        .swipeActions(edge: .leading) {
+            if let onStar {
+                Button(isStarred ? "Unstar" : "Star", systemImage: isStarred ? "star.slash" : "star", action: onStar)
+                    .tint(.gray)
+            }
+        }
     }
 
     @ViewBuilder private var emptyState: some View {

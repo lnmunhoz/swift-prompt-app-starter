@@ -13,7 +13,7 @@ nonisolated enum AppConfig {
         emptyIcon: "sparkles",
         // Tapping one puts it in the box. The first one is also what the fake mic "hears" in UI tests.
         examples: [
-            "Make a note about tomorrow's dentist appointment at 9",
+            "Note my dentist visit tomorrow at 9",
             "What's a good way to learn Swift?",
             "Note three ideas for a weekend trip",
         ],

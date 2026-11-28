@@ -26,6 +26,27 @@ public struct OpenRouterModel: Decodable, Identifiable, Hashable, Sendable {
         return short
     }
 
+    /// Whether a search finds this model. Every word of the query has to show up in the name or
+    /// the id, in any order, and the way people type doesn't matter: case, accents, extra spaces,
+    /// "-", "/" or ":" between words, words run together ("gemini3.8") or a decimal comma ("3,8").
+    public func matches(_ query: String) -> Bool {
+        let words = Self.searchWords(in: query)
+        guard !words.isEmpty else { return true }
+        let text = Self.searchWords(in: name + " " + id)
+        let spaced = text.joined(separator: " ")
+        let joined = text.joined()
+        return words.allSatisfy { spaced.contains($0) || joined.contains($0) }
+    }
+
+    /// Lowercased words, split on anything but letters, digits and the dot in a version number.
+    static func searchWords(in text: String) -> [String] {
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .replacingOccurrences(of: ",", with: ".")
+        return folded.split { !($0.isLetter || $0.isNumber || $0 == ".") }
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }
+            .filter { !$0.isEmpty }
+    }
+
     public init(id: String, name: String, price: TokenPrice?) {
         self.id = id
         self.name = name

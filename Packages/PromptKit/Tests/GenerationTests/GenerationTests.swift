@@ -163,6 +163,21 @@ struct SavedSettingsTests {
         #expect(models[1].price == nil, "auto's price depends on the model it picks")
     }
 
+    @Test(arguments: [
+        "gemini 3.8", "Gemini 3.8", "gemini3.8", "gemini-3.8", "GEMINI 3,8", "  gemini   3.8 ", "3.8 gemini",
+        "google/gemini-3.8", "flash 3.8", "",
+    ])
+    func searchFindsAModelHoweverItsTyped(query: String) {
+        let model = OpenRouterModel(id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", price: nil)
+        #expect(model.matches(query))
+    }
+
+    @Test(arguments: ["gemini 3.7", "gemini 38", "claude", "gemini 3.8 pro"])
+    func searchLeavesOutOtherModels(query: String) {
+        let model = OpenRouterModel(id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", price: nil)
+        #expect(!model.matches(query))
+    }
+
     @Test func modelChipShowsTheShortName() {
         let free = OpenRouterModel(id: "nvidia/nemotron-3.5-super:free", name: "NVIDIA: Nemotron 3.5 Super (free)", price: nil)
         #expect(free.maker == "NVIDIA")

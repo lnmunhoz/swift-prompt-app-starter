@@ -198,4 +198,32 @@ final class ChatFlowUITests: XCTestCase {
         automatic.tap()
         XCTAssertTrue(chip.waitForExistence(timeout: 3), "picking closes it")
     }
+
+    /// Needs the internet: it searches OpenRouter's real catalog.
+    @MainActor
+    func testModelSearchFindsAVersionAndStarsIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-echo", "-in-memory", "-fake-speech"]
+        app.launch()
+        send("hi", in: app)
+        let chip = button("model-chip", in: app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        chip.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "modelRow").element(boundBy: 2).waitForExistence(timeout: 10))
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("Gemini3,8")
+        sleep(1)
+        attach(app, "Search Gemini3,8")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Gemini 3.8'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "finds Gemini 3.8 Flash")
+
+        button("star", in: app).tap()
+        app.buttons["Clear text"].firstMatch.tap()
+        XCTAssertTrue(
+            app.staticTexts["Favorites"].waitForExistence(timeout: 3) || app.staticTexts["FAVORITES"].exists,
+            "a starred model shows on top")
+        XCTAssertTrue(app.buttons["Remove from favorites"].exists)
+        attach(app, "Favorites")
+    }
 }

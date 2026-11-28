@@ -14,6 +14,8 @@ extension ModelSettings {
     public enum Saved {
         public static let choice = "modelChoice"
         public static let openRouterModel = "openRouterModel"
+        /// The model ids starred in the picker, one per line, in the order they were starred.
+        public static let favoriteModels = "favoriteModels"
     }
 
     /// Secrets.xcconfig, then what the person saved on the Settings screen on top.
