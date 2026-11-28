@@ -148,6 +148,10 @@ sample wording with your app's own.
   says "The on-device model couldn't answer. Try again."
 - Both models are told the date, time and time zone, so "What day is today?" and "What time is
   it?" get the right answer.
+- Every model is told which model it is (the OpenRouter id, such as
+  `~deepseek/deepseek-flash-latest`), so "Which model are you?" gets the right answer. Without
+  this, DeepSeek said it was Claude. OpenRouter's Auto isn't told, because it picks a model for
+  each message.
 - Otherwise Claude answers, when a key or proxy is set in `Config/Secrets.xcconfig`.
 - Otherwise an OpenRouter model answers, when an OpenRouter key is set there or in Settings.
 - Every model sees the earlier messages of the conversation, up to `historyLimit`.

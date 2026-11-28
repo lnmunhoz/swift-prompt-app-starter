@@ -65,6 +65,13 @@ struct PickingTests {
 
 @Suite("Instructions and history")
 struct TranscriptTests {
+    @Test func instructionsTellTheModelWhichModelItIs() {
+        #expect(
+            Generators.instructions("Be brief.", model: "deepseek/deepseek-flash-latest").contains(
+                "You are deepseek/deepseek-flash-latest."))
+        #expect(Generators.instructions("Be brief.", model: nil) == "Be brief.")
+    }
+
     @Test func instructionsTellTheModelTheDateAndTime() throws {
         let bangkok = try #require(TimeZone(identifier: "Asia/Bangkok"))
         var calendar = Calendar(identifier: .gregorian)

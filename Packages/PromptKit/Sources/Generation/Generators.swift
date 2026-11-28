@@ -41,6 +41,13 @@ public enum Generators {
         return base + "\n\nIt is now \(now.formatted(style)), time zone \(timeZone.identifier)."
     }
 
+    /// Tells a model which model it is. Models don't reliably know: asked, some name another
+    /// company's model they learned from. Nil (OpenRouter's Auto, which picks per message) adds nothing.
+    public static func instructions(_ base: String, model: String?) -> String {
+        guard let model else { return base }
+        return base + "\n\nYou are \(model). If asked which model you are, say that."
+    }
+
     /// OpenRouter when the person picked it on the Settings screen. Otherwise Apple's on-device model
     /// when it's there, else Claude when it's set up, else OpenRouter, else (DEBUG builds only) the
     /// fake echo, so the Simulator always gets a reply.
@@ -79,7 +86,7 @@ public enum Generators {
     public static func onDevice<Card: CardContent>(_ card: Card.Type, instructions: String) -> ModelGenerator<Card> {
         ModelGenerator(
             name: "On-device", label: "The on-device model", model: SystemLanguageModel.default,
-            instructions: instructions)
+            instructions: Self.instructions(instructions, model: "Apple's on-device model"))
     }
 
     /// Claude through the Messages API, with the key from Secrets.xcconfig (local builds only) or
@@ -95,7 +102,9 @@ public enum Generators {
         // Chat replies don't need deep thinking; low effort answers faster.
         options[custom: AnthropicLanguageModel.self] = .init(effort: .low)
         return ModelGenerator(
-            name: "Claude", label: "Claude", model: model, instructions: instructions, options: options)
+            name: "Claude", label: "Claude", model: model,
+            instructions: Self.instructions(instructions, model: "Anthropic's \(settings.claudeModel)"),
+            options: options)
     }
 
     /// Any model on OpenRouter, through its OpenAI-compatible API. `openrouter/auto` picks one.
@@ -111,7 +120,9 @@ public enum Generators {
             "stream_options": .object(["include_usage": .bool(true)])
         ])
         return ModelGenerator(
-            name: modelID, label: "OpenRouter", model: model, instructions: instructions,
+            name: modelID, label: "OpenRouter", model: model,
+            instructions: Self.instructions(
+                instructions, model: modelID == OpenRouterCatalog.auto.id ? nil : "\(modelID), through OpenRouter"),
             options: options, price: { await OpenRouterCatalog.price(of: modelID) })
     }
 
